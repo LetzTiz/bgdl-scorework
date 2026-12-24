@@ -8,7 +8,7 @@ const params = new URLSearchParams(location.search);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const OVERLAY_KEY = 'gdleague-overlay-v2';          // the overlay control panel saves its state here
-const COUNTDOWN_KEY = 'gdleague-countdown';         // shared countdown target (ms timestamp)
+const COUNTDOWN_KEY = 'gdleague-countdown';         // target from the address of the Starting Soon scene (ms timestamp)
 const LEAGUE = (typeof CONFIG !== 'undefined' && CONFIG.league) || 'Beans GD League';
 const IN_PREVIEW_SAFE = () => typeof IN_PREVIEW !== 'undefined' ? IN_PREVIEW : /claude\.ai$|claudeusercontent|anthropic/.test(location.hostname);
 
@@ -140,32 +140,35 @@ function watchMatchInfo(show) {
 }
 
 /* ---------- shared countdown ---------- */
-// The Starting Soon scene sets the time, every other scene follows it.
-//   ?until=19:30   count down to 19:30 (works the same in every scene – the safest option)
-//   ?minutes=10    count down 10 minutes from when the scene loads (only on the Starting Soon scene)
-// Without either, a scene uses the time the Starting Soon scene saved.
-function untilTime() {
-  const until = params.get('until');
-  if (!until || !/^\d{1,2}:\d{2}$/.test(until)) return null;
-  const [h, m] = until.split(':').map(Number);
-  const d = new Date(); d.setHours(h, m, 0, 0);
+// The start time comes from the control panel (box STREAM START) and is the same in every scene.
+// Only if none is set there, the address counts:
+//   ?until=19:30   count down to 19:30
+//   ?minutes=10    count down 10 minutes from when the Starting Soon scene loads; the other scenes follow it
+// Without any of these, the scenes show no countdown.
+const START_KEY = 'gdleague-start';                 // written by the control panel (ms timestamp)
+const HOUR = 3600000;
+
+// "19:30" -> timestamp of the next 19:30; if it was less than an hour ago, that one (then the stream is starting now)
+function clockTime(text) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(text || '');
+  if (!m || +m[1] > 23 || +m[2] > 59) return null;
+  const d = new Date(); d.setHours(+m[1], +m[2], 0, 0);
+  if (d - Date.now() < -HOUR) d.setDate(d.getDate() + 1);
+  else if (d - Date.now() > 23 * HOUR) d.setDate(d.getDate() - 1);
   return d.getTime();
 }
 
-function saveTarget(t) { try { localStorage.setItem(COUNTDOWN_KEY, String(t)); } catch (e) {} }
-function savedTarget() { try { return +localStorage.getItem(COUNTDOWN_KEY) || null; } catch (e) { return null; } }
+const stored = key => { try { return +localStorage.getItem(key) || null; } catch (e) { return null; } };
+function panelStart() { const t = stored(START_KEY); return t && t > Date.now() - 6 * HOUR ? t : null; }   // an old one from the last stream doesn't count
 
-// owner = true on the scene that starts the countdown
+// Returns a function that gives the current target; it is asked every tick, so changes show up right away.
+// owner = true on the Starting Soon scene
 function countdownTarget(owner) {
-  const u = untilTime();
-  if (u) { if (owner) saveTarget(u); return () => u; }
-  if (owner) {
-    const t = Date.now() + parseFloat(params.get('minutes') || '10') * 60000;   // default: 10 minutes
-    saveTarget(t);
-    return () => t;
-  }
-  const fallback = params.get('minutes') ? Date.now() + parseFloat(params.get('minutes')) * 60000 : null;
-  return () => savedTarget() || fallback;          // read again every tick: follows changes right away
+  const minutes = parseFloat(params.get('minutes'));
+  const own = clockTime(params.get('until')) || (minutes > 0 ? Date.now() + minutes * 60000 : null);
+  if (owner) try { own ? localStorage.setItem(COUNTDOWN_KEY, String(own)) : localStorage.removeItem(COUNTDOWN_KEY); } catch (e) {}
+  if (owner || params.get('until')) return () => panelStart() || own;
+  return () => panelStart() || stored(COUNTDOWN_KEY) || own;
 }
 
 // Seconds left -> "9:58", "1:02:05"

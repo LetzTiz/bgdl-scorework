@@ -11,11 +11,11 @@ drift(14);
 /* ---------- teams in the corner ---------- */
 watchTeams((A, B) => { drawLogo($('#logoA'), A); drawLogo($('#logoB'), B); });
 
-/* ---------- countdown: follows the Starting Soon scene ---------- */
+/* ---------- countdown: same time as on the Starting Soon scene ---------- */
 runCountdown(false, left => {
-  const done = left === 0;
+  const done = !left;                                  // time is up, or no start time is set
   $('#corner').classList.toggle('done', done);
-  setClock(left === null ? '--:--' : done ? 'Live soon' : fmtLeft(left));
+  setClock(done ? 'Live soon' : fmtLeft(left));
 });
 
 /* ---------- call frame ---------- */

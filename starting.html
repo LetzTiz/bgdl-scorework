@@ -7,9 +7,11 @@
 <!--
   OBS scene "Starting Soon" (Browser source, 1920×1080)
 
+  The start time comes from the control panel (box STREAM START).
+
   Address options (combine with &):
-    starting.html?until=19:30     count down to 19:30 today (best: use the same in casters.html)
-    starting.html?minutes=10      count down 10 minutes from when the source loads
+    ?until=19:30                  count down to 19:30, if no start time is set in the control panel
+    ?minutes=10                   count down 10 minutes from when the source loads, same condition
     &a=Hivemind&b=Goober          team names, if the overlay control panel isn't used
     &heading=Gold League&sub=Matchday 3   heading lines (normally read from the sheet)
     &chat=0                       hide the chat frame
@@ -42,7 +44,7 @@
   <!-- countdown -->
   <div class="countdown">
     <span class="label" id="cdLabel">Starting in</span>
-    <span class="clock" id="clock">--:--</span>
+    <span class="clock" id="clock"></span>
   </div>
 
   <!-- chat frame: the chat itself is a separate OBS source placed on top -->

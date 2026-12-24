@@ -577,6 +577,13 @@ function buildControl(){
   <div class="ctl">
     <h1>GD LEAGUE · CONTROL<small>Level race format · changes show up in the overlay instantly</small></h1>
     <div class="col">
+      <div class="box"><h3>STREAM START <span class="mini">Starting Soon &amp; Casters</span></h3>
+        <div class="row"><input id="stTime" placeholder="HH:MM" maxlength="5" autocomplete="off" style="width:78px"><button class="pri" data-a="startSet">Set</button>
+          <button data-a="startIn" data-d="5">In 5 min</button><button data-a="startIn" data-d="10">In 10 min</button></div>
+        <div class="row"><button data-a="startAdd" data-d="-1">−1 min</button><button data-a="startAdd" data-d="1">+1 min</button><button data-a="startClear">Clear</button></div>
+        <div class="status" id="stInfo" style="margin:10px 0 0"></div>
+      </div>
+
       <div class="box"><h3>MATCH</h3>
         <div class="row"><input data-k="league" placeholder="League name" style="flex:1"></div>
         <div class="row"><span class="mini">Rounds</span><input type="number" min="1" max="5" data-k="rounds" style="width:60px">
@@ -680,8 +687,14 @@ function buildControl(){
     else if(a==='avdel'){ delete S.players[i].avatar; save(); }
     else if(a==='tadd') act.timerAdd(+b.dataset.d);
     else if(a==='sv') act.side(b.dataset.v);
+    else if(a==='startIn') setStart(Date.now()+b.dataset.d*60000);
+    else if(a==='startAdd') setStart(startTime()+b.dataset.d*60000);
+    else if(a==='startClear') setStart(0);
+    else if(a==='startSet') typedStart();
     else if(act[a]) act[a]();
   });
+  app.querySelector('#stTime').addEventListener('keydown',e=>{ if(e.key==='Enter') typedStart(); });
+  showStart(); setInterval(showStart,250);
   app.querySelector('#cGo').onclick=()=>{ const x=app.querySelector('#cX').value.trim(); if(!x) return;
     act.custom(app.querySelector('#cT').value.trim()||'ANNOUNCEMENT', x); };
   app.querySelectorAll('[data-logoin]').forEach(inp=>inp.addEventListener('change',()=>{
@@ -744,6 +757,31 @@ function buildControl(){
   ['id','aredl','creator'].forEach(f=>app.querySelector(`[data-k="level.${f}"]`).addEventListener('input',()=>{ S.level.hand={...S.level.hand,[f]:norm(S.level.name)}; }));
   aredlList().then(l=>{ app.querySelector('#levels').innerHTML=l.map(x=>`<option value="${esc(x.name)}">`).join(''); });
   if(S.level.name && !S.level.img) findLevel(true);
+}
+
+/* ---------- stream start ----------
+   Saved on its own (not in the match), so "Reset whole match" keeps it. The scenes read it in js/scene.js. */
+const START_KEY='gdleague-start', HOUR=3600000;
+const startTime = () => { try{ const t=+localStorage.getItem(START_KEY); return t>Date.now()-6*HOUR ? t : 0; }catch(e){ return 0; } };   // one from the last stream doesn't count
+function setStart(t){
+  try{ t ? localStorage.setItem(START_KEY,String(t)) : localStorage.removeItem(START_KEY); }catch(e){}
+  document.querySelector('#stTime').value=''; document.querySelector('#stTime').style.borderColor=''; showStart();
+}
+// "19:30", "19.30", "1930" or "19" -> the next time it is 19:30 (if that was less than an hour ago: that one)
+function typedStart(){
+  const el=document.querySelector('#stTime'), m=/^(\d{1,2})(?:\s*[:.h ]\s*(\d{2}))?$/.exec(el.value.trim()) || /^(\d{1,2})(\d{2})$/.exec(el.value.trim());
+  if(!m || +m[1]>23 || +(m[2]||0)>59){ el.style.borderColor='var(--red)'; el.focus(); return; }
+  const d=new Date(); d.setHours(+m[1],+(m[2]||0),0,0);
+  if(d-Date.now()<-HOUR) d.setDate(d.getDate()+1); else if(d-Date.now()>23*HOUR) d.setDate(d.getDate()-1);
+  setStart(d.getTime());
+}
+function showStart(){
+  const t=startTime(), s=Math.ceil((t-Date.now())/1000), p=n=>String(n).padStart(2,'0');
+  let h='No start time set. The scenes show “Starting soon”.';
+  if(t){ const d=new Date(t), day=d.toDateString()===new Date().toDateString()?'':d>new Date()?'tomorrow ':'yesterday ';
+    h=`Start ${day}<b>${p(d.getHours())}:${p(d.getMinutes())}${d.getSeconds()?':'+p(d.getSeconds()):''}</b> · `+(s>0?`<b>${s>=3600?Math.floor(s/3600)+':'+p(Math.floor(s/60)%60):Math.floor(s/60)}:${p(s%60)}</b> left`:'starting now'); }
+  document.querySelectorAll('[data-a=startAdd],[data-a=startClear]').forEach(x=>x.disabled=!t);
+  const el=document.querySelector('#stInfo'); if(el.dataset.h!==h){ el.dataset.h=h; el.innerHTML=h; }
 }
 
 /* ---------- level data and picture ----------
@@ -812,7 +850,7 @@ function fromRoster(p){
   const is=r=>norm(r.player)===norm(p.name), list=S.roster||[];
   const r=list.find(r=>is(r) && norm(r.team)===norm(S.teams[p.team].name)) || list.find(is) || {}, old=p.sheet||{};
   for(const k of ['country','hardest']) if(!p[k] || p[k]===old[k]) p[k]=r[k]||'';
-  p.sheet={country:r.country||'',hardest:r.hardest||''};
+  p.sheet={country:r.country||'',hardest:r.hardest||''}; p.from=r.team||'';
 }
 
 /* the control panel fetches the sheet and shares the result with the overlay.
@@ -831,6 +869,8 @@ async function loadSheet(){
       const all=rosterRows(await loadTabRows(S.sheetUrl,(typeof CONFIG !== 'undefined' && CONFIG.rosterTab)||'Roster'));
       const a=norm(S.teams.A.name), b=norm(S.teams.B.name);
       S.roster=all.filter(r=>[a,b].includes(norm(r.team)));
+      S.players.forEach((p,i)=>{   // the team was changed: its old players go
+        if(p.from && norm(p.from)!==norm(S.teams[p.team].name)) Object.assign(p,{name:`Player ${i+1}`,avatar:'',country:'',hardest:'',sheet:null,from:''}); });
       S.players.forEach(p=>{   // "Player 1" … are placeholders: take the first free player of the team
         if(/^Player \d$/.test(p.name)){ const free=S.roster.find(r=>norm(r.team)===norm(S.teams[p.team].name) && !S.players.some(q=>norm(q.name)===norm(r.player))); if(free) p.name=free.player; }
         fromRoster(p); });
