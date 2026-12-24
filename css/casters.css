@@ -1,0 +1,28 @@
+/* ==========================================================================
+   Casters scene – 1920×1080 (colours and background are in scene.css)
+   ========================================================================== */
+
+/* corner: logo · countdown · logo, lined up with the left edge of the call */
+.corner { position: absolute; left: 112px; top: 16px; height: 66px; display: flex; align-items: center; gap: 20px }
+.corner .logo { width: 62px; height: 62px; display: grid; place-items: center }
+.corner .logo img { max-width: 62px; max-height: 62px }
+.corner .logo .ph { width: 42px; height: 42px }
+.corner .logo .ph span { font-size: 16px }
+.corner .clock { font: 400 70px/66px var(--font); color: #fff; min-width: 106px; text-align: center;
+  filter: drop-shadow(0 2px 8px rgba(40,10,0,.4)) }
+.corner.done .clock { font-size: 52px; letter-spacing: .03em; text-transform: uppercase; min-width: 0; padding: 0 6px }
+/* ?corner=right */
+.right .corner { left: auto; right: 112px }
+
+/* 16:9 frame for the Discord call screen share: inside it is 1696×954, starting at x=112 y=98 */
+.call { position: absolute; left: 111px; top: 97px; width: 1698px; height: 956px; border: 1px solid rgba(255,255,255,.4); background: rgba(20,6,0,.45);
+  display: grid; place-items: center }
+/* outside OBS: show where the call goes */
+.call .hint { font: 400 40px var(--font); letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.35) }
+
+/* entrance when the scene becomes active */
+.enter .corner { animation: slideDown .7s cubic-bezier(.2,.8,.2,1) both calc(var(--wait) + .15s) }
+.enter .call  { animation: fadeUp .8s cubic-bezier(.2,.8,.2,1) both }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-30px) } to { opacity: 1; transform: none } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(24px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .enter .corner, .enter .call { animation: none } }

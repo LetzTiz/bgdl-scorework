@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beans GD League – Players</title>
+<!--
+  OBS scene "Players" (Browser source, 1920×1080): who plays today, shown before the match.
+
+  Everything comes from the control panel (overlay.html#control): the four players, their team, picture,
+  country and hardest level. Country and hardest are read from the Roster tab of the sheet.
+  Pictures: upload them in the control panel or put players/<name>.png into the project
+  (lower case, dashes instead of spaces: "Player One" -> players/player-one.png).
+
+  Address options: &heading=Gold League&sub=Matchday 3   text in the middle (normally read from the sheet)
+-->
+<!-- each file works from css/ (GitHub layout) or next to this file -->
+<link rel="stylesheet" href="css/scene.css" onerror="this.onerror=null;this.href='scene.css'">
+<link rel="stylesheet" href="css/players.css" onerror="this.onerror=null;this.href='players.css'">
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="drift" id="drift" aria-hidden="true"></div>
+
+  <!-- both teams, league and match day between them -->
+  <div class="teams">
+    <div class="t a" id="teamA"><div class="logo"></div><b></b></div>
+    <div class="when"><b id="league"></b><span id="sub"></span></div>
+    <div class="t b" id="teamB"><b></b><div class="logo"></div></div>
+  </div>
+
+  <!-- one card per player, filled in by players.js -->
+  <div class="cards"><div class="side a" id="cardsA"></div><div class="side b" id="cardsB"></div></div>
+</div>
+
+<!-- Loads the scripts in order. Each one works from js/ (GitHub layout) or next to this file. -->
+<script>
+(function load(files, i) {
+  if (i >= files.length) return;
+  const tryPath = paths => {
+    const s = document.createElement('script');
+    s.src = paths[0];
+    s.onload = () => load(files, i + 1);
+    s.onerror = () => paths.length > 1 ? tryPath(paths.slice(1)) : load(files, i + 1);
+    document.body.appendChild(s);
+  };
+  tryPath(files[i]);
+})([['config.js'], ['js/sheet.js', 'sheet.js'], ['js/scene.js', 'scene.js'], ['js/flags.js', 'flags.js'], ['js/players.js', 'players.js']], 0);
+</script>
+</body>
+</html>

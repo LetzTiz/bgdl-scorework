@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beans GD League – Casters</title>
+<!--
+  OBS scene "Casters" (Browser source, 1920×1080, put it at the BOTTOM of the scene)
+
+  The page draws the background, one 16:9 frame for the Discord call and a small countdown
+  in the corner that keeps ticking from the Starting Soon scene.
+  Put the screen share of your Discord call (Window Capture of the call window) ABOVE this
+  source and fit it into the frame.
+
+  Address options (combine with &):
+    casters.html?until=19:30           same countdown as starting.html?until=19:30 (safest)
+                                       without it the corner follows the time the Starting Soon scene saved
+    &corner=right                      countdown in the top right instead of the top left
+    &a=Hivemind&b=Goober               team names, if the overlay control panel isn't used
+-->
+<!-- each file works from css/ (GitHub layout) or next to this file -->
+<link rel="stylesheet" href="css/scene.css" onerror="this.onerror=null;this.href='scene.css'">
+<link rel="stylesheet" href="css/casters.css" onerror="this.onerror=null;this.href='casters.css'">
+</head>
+<body>
+<div class="stage" id="stage">
+
+  <div class="drift" id="drift" aria-hidden="true"></div>
+
+  <!-- corner: both teams with the countdown between them -->
+  <div class="corner" id="corner">
+    <div class="logo" id="logoA"></div>
+    <span class="clock" id="clock">--:--</span>
+    <div class="logo" id="logoB"></div>
+  </div>
+
+  <!-- 16:9 frame for the Discord call: the screen share itself is a separate OBS source placed on top -->
+  <div class="call" id="call"><span class="hint" id="hint"></span></div>
+</div>
+
+<!-- Loads the scripts in order. Each one works from js/ (GitHub layout) or next to this file. -->
+<script>
+(function load(files, i) {
+  if (i >= files.length) return;
+  const tryPath = paths => {
+    const s = document.createElement('script');
+    s.src = paths[0];
+    s.onload = () => load(files, i + 1);
+    s.onerror = () => paths.length > 1 ? tryPath(paths.slice(1)) : load(files, i + 1);
+    document.body.appendChild(s);
+  };
+  tryPath(files[i]);
+})([['config.js'], ['js/scene.js', 'scene.js'], ['js/casters.js', 'casters.js']], 0);
+</script>
+</body>
+</html>
