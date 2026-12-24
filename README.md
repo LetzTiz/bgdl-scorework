@@ -41,7 +41,7 @@ css/
     matches.css         match cards
     roster.css          roster window
 logos/                  team logos, e.g. requiem-aeternam.png
-  stream/               optional: the same logo without background, only used by the OBS scenes
+  stream/               the same logos cut out (PNG), only used by the OBS scenes; without one, the normal logo is shown
 stinger/
   bgdl-stinger.webm     stinger transition for OBS (transparent, GD cube jump)
   stinger.html          its source; open it to watch the animation
@@ -52,14 +52,15 @@ fonts/                  BGDL Condensed, the font of the OBS scenes (narrower Ant
 
 The script order in index.html matters: config.js, then js/sheet.js, then the standings files.
 
-## Put it online (GitHub Pages)
-1. Settings → Pages → Source: "Deploy from a branch", branch `main`, folder `/ (root)` → Save.
-2. After a minute the site is at `https://letztiz.github.io/bgdl-scorework/`.
+## Where it runs (Cloudflare Pages)
+https://bgdl-standings.pages.dev/ is built from this repository: everything on `main` goes live by itself after about a minute.
+Other branches get their own preview address, which Cloudflare posts in the pull request.
 
-If the site runs somewhere else, use that address instead of `https://letztiz.github.io/bgdl-scorework/` in the links below.
+The control panel and the OBS scenes talk to each other through the browser storage of one address, so use the same
+address for all of them (not the panel from a preview and the scenes from the live site).
 
 ## Match scene in OBS
-1. New scene "Match". Add a Browser source (1920×1080): `https://letztiz.github.io/bgdl-scorework/overlay.html#overlay`
+1. New scene "Match". Add a Browser source (1920×1080): `https://bgdl-standings.pages.dev/overlay#overlay`
 2. Below it, add the four game captures, each **896×504**:
 
    | | Team 1 (left) | Team 2 (right) |
@@ -67,7 +68,7 @@ If the site runs somewhere else, use that address instead of `https://letztiz.gi
    | upper row | x 64, y 72 | x 960, y 72 |
    | lower row | x 64, y 576 | x 960, y 576 |
 
-3. Docks → Custom Browser Docks: `https://letztiz.github.io/bgdl-scorework/overlay.html#control`
+3. Docks → Custom Browser Docks: `https://bgdl-standings.pages.dev/overlay#control`
 
 The control panel also fills the other scenes: team names, colours and logos are the same everywhere.
 Use the exact team names from the sheet, then the league, match day and table are found automatically.
@@ -84,17 +85,17 @@ winner gets the crown, the other team shrinks into the dark. The score at the to
 
 The sidebar (standings, match day) slides in and leaves again after 12 seconds; the time can be changed in the control panel.
 Keep the control panel open during the match: it reads the sheet and notices when the time is up.
-`overlay.html?bg=0#overlay` leaves the orange background away.
+`overlay?bg=0#overlay` leaves the orange background away.
 
 ## Players scene in OBS
-Browser source (1920×1080): `https://letztiz.github.io/bgdl-scorework/players.html`
+Browser source (1920×1080): `https://bgdl-standings.pages.dev/players`
 - Shows the four players from the control panel. When you pick a name there, country and hardest come from the Roster tab.
 - Pictures: upload them in the control panel (circle next to the name) or put them into `players/`,
   named like the player in lower case with dashes: "Player One" -> `players/player-one.png`
 - Without a picture the card shows a GD cube in the team colour
 
 ## Starting Soon scene in OBS
-Browser source (1920×1080): `https://letztiz.github.io/bgdl-scorework/starting.html?until=19:30`
+Browser source (1920×1080): `https://bgdl-standings.pages.dev/starting?until=19:30`
 - `?until=19:30` counts down to 19:30, `?minutes=10` counts down 10 minutes from when the source loads
 - The heading (e.g. Gold League / Matchday 3) and the table positions come from the sheet;
   `&heading=...&sub=...` sets them by hand, `&chat=0` hides the chat frame
@@ -103,7 +104,7 @@ Browser source (1920×1080): `https://letztiz.github.io/bgdl-scorework/starting.
 
 ## Casters scene (Discord call) in OBS
 1. New scene "Casters". Add a Browser source (1920×1080):
-   `https://letztiz.github.io/bgdl-scorework/casters.html?until=19:30`
+   `https://bgdl-standings.pages.dev/casters?until=19:30`
    Use the **same** `until=` time as on the Starting Soon scene, then both clocks always match.
    (Without `until=`, the corner shows the time the Starting Soon scene saved.)
 2. Above it, add the screen share of the Discord call: Window Capture of the call window

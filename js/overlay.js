@@ -812,7 +812,7 @@ function fromRoster(p){
   const is=r=>norm(r.player)===norm(p.name), list=S.roster||[];
   const r=list.find(r=>is(r) && norm(r.team)===norm(S.teams[p.team].name)) || list.find(is) || {}, old=p.sheet||{};
   for(const k of ['country','hardest']) if(!p[k] || p[k]===old[k]) p[k]=r[k]||'';
-  p.sheet={country:r.country||'',hardest:r.hardest||''};
+  p.sheet={country:r.country||'',hardest:r.hardest||''}; p.from=r.team||'';
 }
 
 /* the control panel fetches the sheet and shares the result with the overlay.
@@ -831,6 +831,8 @@ async function loadSheet(){
       const all=rosterRows(await loadTabRows(S.sheetUrl,(typeof CONFIG !== 'undefined' && CONFIG.rosterTab)||'Roster'));
       const a=norm(S.teams.A.name), b=norm(S.teams.B.name);
       S.roster=all.filter(r=>[a,b].includes(norm(r.team)));
+      S.players.forEach((p,i)=>{   // the team was changed: its old players go
+        if(p.from && norm(p.from)!==norm(S.teams[p.team].name)) Object.assign(p,{name:`Player ${i+1}`,avatar:'',country:'',hardest:'',sheet:null,from:''}); });
       S.players.forEach(p=>{   // "Player 1" … are placeholders: take the first free player of the team
         if(/^Player \d$/.test(p.name)){ const free=S.roster.find(r=>norm(r.team)===norm(S.teams[p.team].name) && !S.players.some(q=>norm(q.name)===norm(r.player))); if(free) p.name=free.player; }
         fromRoster(p); });
