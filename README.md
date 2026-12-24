@@ -46,6 +46,7 @@ stinger/
   bgdl-stinger.webm     stinger transition for OBS (transparent, GD cube jump)
   stinger.html          its source; open it to watch the animation
 levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
+obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started
 players/                player pictures, e.g. player-one.png (optional)
 fonts/                  BGDL Condensed, the font of the OBS scenes (narrower Anton, free, OFL)
 ```
@@ -78,6 +79,12 @@ remembered for each team and player.
 The box SCENES shows which scenes are connected. If one stays grey: refresh it in OBS (Properties → Refresh cache of current page).
 Panel and scenes must run in the same OBS and use the same address. After an update of this project, OBS keeps showing the old version until
 the panel and the scenes are refreshed: refresh the panel, then press "Reload scenes".
+
+### Scenes stay empty after OBS was restarted
+OBS loads each browser source once at the start. If the site can't be reached at that moment (Wi-Fi not ready yet), the scene stays empty until
+it is refreshed. `obs/auto-refresh.lua` does that by itself 5, 20 and 60 seconds after OBS has started, but never while streaming or recording.
+Install it once: download the file, keep it in a fixed place, then OBS > Tools > Scripts > + > choose the file. It also has a button
+"Refresh all now".
 
 Level reveal: type the level name in the control panel. The GD level ID, creator and AREDL place come from the AREDL API,
 the picture from Level Thumbnails (levelthumbs.prevter.me) or, if there is none, from the verification video. The panel shows
