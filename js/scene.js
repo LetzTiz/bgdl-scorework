@@ -1,0 +1,193 @@
+/* ==========================================================================
+   Shared code for the OBS scenes (starting.html, casters.html)
+   Teams, logos, background shapes, match info from the sheet and a countdown
+   that all scenes share, so it keeps ticking when you switch scenes.
+   ========================================================================== */
+
+const params = new URLSearchParams(location.search);
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const OVERLAY_KEY = 'gdleague-overlay-v2';          // the overlay control panel saves its state here
+const COUNTDOWN_KEY = 'gdleague-countdown';         // shared countdown target (ms timestamp)
+const LEAGUE = (typeof CONFIG !== 'undefined' && CONFIG.league) || 'Beans GD League';
+const IN_PREVIEW_SAFE = () => typeof IN_PREVIEW !== 'undefined' ? IN_PREVIEW : /claude\.ai$|claudeusercontent|anthropic/.test(location.hostname);
+
+/* ---------- scale the 1920×1080 stage to the window ---------- */
+function fit() {
+  const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+  $('#stage').style.transform = s === 1 ? '' : `scale(${s})`;
+}
+addEventListener('resize', fit); fit();
+
+/* ---------- teams ---------- */
+const slug = n => String(n).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’`´]/g, '')
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const initials = n => String(n || '?').replace(/['’]/g, '').split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase();
+const sameName = (x, y) => String(x || '').trim().toLowerCase() === String(y || '').trim().toLowerCase();
+
+function readOverlay() {
+  try { const r = localStorage.getItem(OVERLAY_KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; }
+}
+
+// Team from the URL (?a= / ?b=) or from the overlay control panel
+function teamData(side) {
+  const S = readOverlay(), t = S && S.teams && S.teams[side.toUpperCase()];
+  const urlName = params.get(side);
+  if (urlName) return { name: urlName, tag: '', logo: '', color: t && t.color };
+  return t ? { name: t.name, tag: t.tag, logo: t.logo, color: t.color } : { name: side === 'a' ? 'Team 1' : 'Team 2', tag: '', logo: '' };
+}
+
+// Logo: uploaded in the control panel -> logos/stream/<team>.png (cut out, only for the stream) -> logos/<team>.png/.webp/.gif/... -> diamond with initials
+function drawLogo(box, team) {
+  const names = [...new Set([slug(team.name), slug(String(team.name).replace(/\./g, ''))])];      // "S.A.Y.O Kings": s-a-y-o-kings or sayo-kings
+  const srcs = [team.logo, ...names.map(n => `logos/stream/${n}.png`), ...names.flatMap(n => ['png', 'webp', 'gif', 'jpg', 'jpeg', 'svg'].map(t => `logos/${n}.${t}`))].filter(Boolean);
+  const ph = `<div class="ph"><span>${esc(initials(team.name))}</span></div>`;
+  const tryNext = i => {
+    if (i >= srcs.length) { box.innerHTML = ph; return; }
+    const img = new Image();
+    img.onload = () => { box.innerHTML = ''; box.appendChild(img); };
+    img.onerror = () => tryNext(i + 1);
+    img.src = srcs[i];
+  };
+  tryNext(0);
+}
+
+// Calls draw(A, B) now and whenever the teams change in the control panel
+function watchTeams(draw) {
+  let last = '';
+  const check = () => {
+    const A = teamData('a'), B = teamData('b'), key = JSON.stringify([A, B]);
+    if (key === last) return;
+    last = key;
+    for (const [side, t] of [['a', A], ['b', B]]) if (t.color) $('#stage').style.setProperty('--' + side, t.color);
+    draw(A, B);
+  };
+  check(); setInterval(check, 2000);
+}
+
+/* ---------- background shapes ---------- */
+// Blocks, spikes and orbs from GD, very faint, rising slowly. Fixed seed = same layout every load.
+function drift(count = 18) {
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const kinds = ['block', 'block', 'spike', 'orb'];
+  let html = '';
+  for (let i = 0; i < count; i++) {
+    const k = kinds[Math.floor(rnd() * kinds.length)];
+    const size = 30 + Math.round(rnd() * 70);
+    const dur = 38 + rnd() * 40;                       // seconds for one trip up the screen
+    html += `<i class="${k}" style="left:${Math.round(rnd() * 1880)}px;width:${size}px;height:${size}px;--h:${size / 2}px;` +
+            `--r:${Math.round((rnd() - .5) * 360)}deg;animation-duration:${dur.toFixed(1)}s;animation-delay:-${(rnd() * dur).toFixed(1)}s"></i>`;
+  }
+  $('#drift').innerHTML = html;
+}
+
+/* ---------- match info from the league sheet ---------- */
+// Looks up the match of the two teams in the schedule tabs and each team's table position (Win 3 / Draw 1 / Loss 0).
+function standings(matches) {
+  const T = new Map();
+  const get = n => { if (!T.has(n)) T.set(n, { name: n, w: 0, d: 0, l: 0, pts: 0, pf: 0, pa: 0 }); return T.get(n); };
+  for (const m of matches) {
+    const a = get(m.t1), b = get(m.t2);
+    if (m.s1 === null || m.s2 === null || m.status === 'live') continue;   // finished matches only
+    a.pf += m.s1; a.pa += m.s2; b.pf += m.s2; b.pa += m.s1;
+    if (m.s1 > m.s2) { a.w++; b.l++; a.pts += 3; } else if (m.s1 < m.s2) { b.w++; a.l++; b.pts += 3; } else { a.d++; b.d++; a.pts++; b.pts++; }
+  }
+  const rows = [...T.values()];
+  rows.sort((x, y) => y.pts - x.pts || (y.pf - y.pa) - (x.pf - x.pa) || y.pf - x.pf || x.name.localeCompare(y.name));
+  rows.forEach((r, i) => r.rank = i + 1);
+  return rows;
+}
+
+// divs: [{ name, matches }] -> { heading: 'Gold League', sub: 'Matchday 3 · 03.01.', rec: { a: '#2', b: '#4' } }
+function matchInfo(divs, A, B) {
+  const out = { heading: '', sub: '', rec: {} };
+  for (const d of divs) {
+    const table = standings(d.matches);
+    for (const [side, t] of [['a', A], ['b', B]]) {
+      const r = table.find(x => sameName(x.name, t.name));
+      if (r && !out.rec[side]) out.rec[side] = '#' + r.rank;
+    }
+    // the next (or current) match between the two teams
+    const m = d.matches.filter(m => (sameName(m.t1, A.name) && sameName(m.t2, B.name)) || (sameName(m.t1, B.name) && sameName(m.t2, A.name)))
+                       .find(m => m.s1 === null || m.status === 'live');
+    if (m && !out.heading) {
+      out.heading = d.name;
+      out.sub = [m.week && m.week !== '–' ? 'Matchday ' + m.week : '', m.date].filter(Boolean).join(' · ');
+    }
+  }
+  return out;
+}
+
+// Shown in the claude.ai preview, which can't load the sheet
+const DEMO_INFO = { heading: 'Gold League', sub: 'Matchday 3', rec: { a: '#2', b: '#4' } };
+
+// Calls show(info) once the sheet is loaded, then every 3 minutes. ?heading= / ?sub= override the lines.
+function watchMatchInfo(show) {
+  const apply = r => show({ heading: params.get('heading') || r.heading || '', sub: params.get('sub') || r.sub || '', rec: r.rec || {} });
+  async function load() {
+    const cfg = typeof CONFIG !== 'undefined' ? CONFIG : null;
+    const url = params.get('sheet') || (cfg && cfg.sheetUrl);
+    if (IN_PREVIEW_SAFE() && !params.get('sheet')) return apply(DEMO_INFO);   // preview can't reach Google
+    if (typeof loadTabRows !== 'function' || !url || !cfg || !cfg.divisions) return apply({});
+    const divs = [];
+    for (const d of cfg.divisions) {
+      try { divs.push({ name: d.name, matches: parseMatches(await loadTabRows(url, d.tab)) }); } catch (e) { /* skip a tab that fails */ }
+    }
+    apply(divs.length ? matchInfo(divs, teamData('a'), teamData('b')) : {});
+  }
+  // the scene loader runs config.js and sheet.js before this file, so the sheet code is there
+  load(); setInterval(load, 180000);
+}
+
+/* ---------- shared countdown ---------- */
+// The Starting Soon scene sets the time, every other scene follows it.
+//   ?until=19:30   count down to 19:30 (works the same in every scene – the safest option)
+//   ?minutes=10    count down 10 minutes from when the scene loads (only on the Starting Soon scene)
+// Without either, a scene uses the time the Starting Soon scene saved.
+function untilTime() {
+  const until = params.get('until');
+  if (!until || !/^\d{1,2}:\d{2}$/.test(until)) return null;
+  const [h, m] = until.split(':').map(Number);
+  const d = new Date(); d.setHours(h, m, 0, 0);
+  return d.getTime();
+}
+
+function saveTarget(t) { try { localStorage.setItem(COUNTDOWN_KEY, String(t)); } catch (e) {} }
+function savedTarget() { try { return +localStorage.getItem(COUNTDOWN_KEY) || null; } catch (e) { return null; } }
+
+// owner = true on the scene that starts the countdown
+function countdownTarget(owner) {
+  const u = untilTime();
+  if (u) { if (owner) saveTarget(u); return () => u; }
+  if (owner) {
+    const t = Date.now() + parseFloat(params.get('minutes') || '10') * 60000;   // default: 10 minutes
+    saveTarget(t);
+    return () => t;
+  }
+  const fallback = params.get('minutes') ? Date.now() + parseFloat(params.get('minutes')) * 60000 : null;
+  return () => savedTarget() || fallback;          // read again every tick: follows changes right away
+}
+
+// Seconds left -> "9:58", "1:02:05"
+function fmtLeft(left) {
+  const h = Math.floor(left / 3600), m = Math.floor(left / 60) % 60, s = left % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
+}
+
+// Puts the time into the clock, each digit in its own box of the same width (see .clock i in scene.css)
+function setClock(text) {
+  const el = $('#clock');
+  if (el.textContent !== text) el.innerHTML = esc(text).replace(/\d/g, '<i>$&</i>');
+}
+
+// Calls draw(secondsLeft or null) at least four times a second and exactly when a second is over,
+// so the clocks of all scenes change at the same moment
+function runCountdown(owner, draw) {
+  const target = countdownTarget(owner);
+  const tick = () => {
+    const t = target(), ms = t ? Math.max(0, t - Date.now()) : 0;
+    draw(t ? Math.ceil(ms / 1000) : null);
+    setTimeout(tick, Math.min(250, (ms % 1000) + 1));
+  };
+  tick();
+}

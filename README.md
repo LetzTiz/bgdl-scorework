@@ -1,1 +1,116 @@
-# bgdl-scorework
+# Beans GD League
+
+Standings website and OBS overlay for the Beans GD League. Data comes from the league Google Sheet.
+
+## Files
+
+```
+index.html              standings website (Gold League / Silver League)
+overlay.html            OBS scene "Match" (#overlay) and the control panel (#control)
+starting.html           OBS scene "Starting Soon": both logos, countdown, chat frame
+players.html            OBS scene "Players": who plays today (picture, name, country, hardest)
+casters.html            OBS scene "Casters": Discord call frame, corner countdown
+config.js               settings: league name, sheet link, tabs, divisions  <- edit this
+js/
+  sheet.js              loads and reads the Google Sheet (used by both pages)
+  overlay.js            match scene and control panel: scores, timer, pop-ups
+  scene.js              shared code of the OBS scenes (teams, logos, shared countdown)
+  starting.js           Starting Soon scene
+  casters.js            Casters scene
+  players.js            Players scene
+  flags.js              country flags (country-flag-icons, MIT licence)
+  standings/
+    state.js            shared state
+    teams.js            Teams and Roster tabs
+    logos.js            team logos
+    table.js            league table
+    matches.js          match days and match cards
+    roster.js           roster window
+    main.js             start-up, events, loading
+css/
+  overlay.css           control panel
+  match.css             match scene
+  scene.css             shared look of the OBS scenes (colours, background)
+  starting.css
+  casters.css
+  players.css
+  standings/
+    base.css            colours, fonts, frames, messages
+    header.css          title and Gold / Silver switch
+    table.css           league table
+    matches.css         match cards
+    roster.css          roster window
+logos/                  team logos, e.g. requiem-aeternam.png
+  stream/               optional: the same logo without background, only used by the OBS scenes
+stinger/
+  bgdl-stinger.webm     stinger transition for OBS (transparent, GD cube jump)
+  stinger.html          its source; open it to watch the animation
+levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
+players/                player pictures, e.g. player-one.png (optional)
+fonts/                  BGDL Condensed, the font of the OBS scenes (narrower Anton, free, OFL)
+```
+
+The script order in index.html matters: config.js, then js/sheet.js, then the standings files.
+
+## Put it online (GitHub Pages)
+1. Settings → Pages → Source: "Deploy from a branch", branch `main`, folder `/ (root)` → Save.
+2. After a minute the site is at `https://letztiz.github.io/bgdl-scorework/`.
+
+If the site runs somewhere else, use that address instead of `https://letztiz.github.io/bgdl-scorework/` in the links below.
+
+## Match scene in OBS
+1. New scene "Match". Add a Browser source (1920×1080): `https://letztiz.github.io/bgdl-scorework/overlay.html#overlay`
+2. Below it, add the four game captures, each **896×504**:
+
+   | | Team 1 (left) | Team 2 (right) |
+   |---|---|---|
+   | upper row | x 64, y 72 | x 960, y 72 |
+   | lower row | x 64, y 576 | x 960, y 576 |
+
+3. Docks → Custom Browser Docks: `https://letztiz.github.io/bgdl-scorework/overlay.html#control`
+
+The control panel also fills the other scenes: team names, colours and logos are the same everywhere.
+Use the exact team names from the sheet, then the league, match day and table are found automatically.
+Level reveal: type the level name in the control panel. The GD level ID, creator and AREDL place come from the AREDL API,
+the picture from Level Thumbnails (levelthumbs.prevter.me) or, if there is none, from the verification video. The panel shows
+which picture was found. Own pictures: paste a link, or put `levels/<name>.jpg` into the project ("Sonic Wave" -> `levels/sonic-wave.jpg`).
+If nothing is found, type the ID by hand; the reveal also works without a picture. "Reveal level" plays it (8 seconds).
+
+Timer: 15 minutes per level, start and pause it with the button or the key P.
+The round stops as soon as somebody beats the level (button "Beaten ✓", a second click takes it back) or when the time
+is up. Then check the best % of the others and press "End & score round".
+"Time's up" (6 s), the round result and, after the last round, the match result (7 s each) play full screen on their own. The
+winner gets the crown, the other team shrinks into the dark. The score at the top counts up when the result has gone.
+
+The sidebar (standings, match day) slides in and leaves again after 12 seconds; the time can be changed in the control panel.
+Keep the control panel open during the match: it reads the sheet and notices when the time is up.
+`overlay.html?bg=0#overlay` leaves the orange background away.
+
+## Players scene in OBS
+Browser source (1920×1080): `https://letztiz.github.io/bgdl-scorework/players.html`
+- Shows the four players from the control panel. When you pick a name there, country and hardest come from the Roster tab.
+- Pictures: upload them in the control panel (circle next to the name) or put them into `players/`,
+  named like the player in lower case with dashes: "Player One" -> `players/player-one.png`
+- Without a picture the card shows a GD cube in the team colour
+
+## Starting Soon scene in OBS
+Browser source (1920×1080): `https://letztiz.github.io/bgdl-scorework/starting.html?until=19:30`
+- `?until=19:30` counts down to 19:30, `?minutes=10` counts down 10 minutes from when the source loads
+- The heading (e.g. Gold League / Matchday 3) and the table positions come from the sheet;
+  `&heading=...&sub=...` sets them by hand, `&chat=0` hides the chat frame
+- `&a=Team&b=Team` sets the teams; otherwise they come from the overlay control panel
+- Put your chat (e.g. the Twitch/YouTube popout chat as a browser source) on top of the chat frame
+
+## Casters scene (Discord call) in OBS
+1. New scene "Casters". Add a Browser source (1920×1080):
+   `https://letztiz.github.io/bgdl-scorework/casters.html?until=19:30`
+   Use the **same** `until=` time as on the Starting Soon scene, then both clocks always match.
+   (Without `until=`, the corner shows the time the Starting Soon scene saved.)
+2. Above it, add the screen share of the Discord call: Window Capture of the call window
+   (crop it with Alt+drag) and fit it into the 16:9 frame (inside 1696×954, from x=112, y=98).
+3. Option: `&corner=right` puts the countdown in the top right.
+
+## Stinger transition
+1. Scene Transitions (bottom right in OBS) → `+` → Stinger.
+2. Video file: `stinger/bgdl-stinger.webm`, Transition point: **750 ms** (Time), Audio: none.
+3. Select it as the active transition and switch from Starting Soon to Casters.

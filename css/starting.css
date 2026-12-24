@@ -1,0 +1,49 @@
+/* ==========================================================================
+   Starting Soon scene – 1920×1080 (colours and background are in scene.css)
+   ========================================================================== */
+
+/* title */
+header { position: absolute; left: 0; right: 0; top: 62px; text-align: center }
+h1 { font: 400 112px/1.1 var(--font); letter-spacing: .015em; text-transform: uppercase; color: #fff }
+.sub { margin-top: 6px; font: 400 36px/1.2 var(--font); letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.72) }
+.sub:empty { display: none }
+
+/* teams */
+.team { position: absolute; top: 250px; width: 440px; display: flex; flex-direction: column; align-items: center; gap: 44px }
+.team.a { left: 110px } .team.b { right: 110px }
+.team .float { animation: bob 4.2s ease-in-out infinite }
+.team.b .float { animation-delay: -2.1s }               /* the two logos move in opposite rhythm */
+@keyframes bob { 0%, 100% { transform: translateY(-16px) } 50% { transform: translateY(16px) } }
+.team .logo { width: 340px; height: 340px; display: grid; place-items: center }
+.team .logo img { max-width: 340px; max-height: 340px; width: auto; height: auto }  /* any logo shape fits the 340×340 box */
+.team .logo .ph { width: 230px; height: 230px; border: 2px solid var(--gold3); transform: rotate(45deg); display: grid; place-items: center }
+.team .logo .ph span { transform: rotate(-45deg); font: 400 64px var(--font); color: var(--gold) }
+.team .name { font: 400 60px/1.1 var(--font); letter-spacing: .02em; text-transform: uppercase; text-align: center; max-width: 440px; text-shadow: 0 2px 14px rgba(40,10,0,.45) }
+.team.a .name { color: color-mix(in srgb, var(--a) 55%, #fff) }
+.team.b .name { color: color-mix(in srgb, var(--b) 55%, #fff) }
+/* table position under the name, e.g. "#2" */
+.team .rec { margin-top: -30px; font: 400 38px/1.1 var(--font); letter-spacing: .04em; color: rgba(255,255,255,.7); min-height: 42px }
+.vs { position: absolute; left: 0; right: 0; top: 505px; text-align: center; font: 700 34px var(--font); color: var(--gold3); letter-spacing: .2em; pointer-events: none; display: none }
+
+/* countdown */
+.countdown { position: absolute; left: 0; right: 0; top: 256px; display: flex; flex-direction: column; align-items: center }
+.countdown .label { font: 300 24px var(--font); letter-spacing: .5em; text-transform: uppercase; color: rgba(255,255,255,.85) }
+.countdown .clock { font: 400 270px/1.2 var(--font); color: #fff; letter-spacing: .02em; margin-top: 4px; filter: drop-shadow(0 4px 14px rgba(40,10,0,.35)) }
+.countdown.done .clock { font-size: 150px; text-transform: uppercase; color: #fff; margin-top: 74px }
+
+/* chat frame */
+.chat { position: absolute; left: 650px; top: 770px; width: 620px; height: 250px; border: 1px solid rgba(255,255,255,.45); background: rgba(30,8,0,.42) }
+.chat::before { content: ""; position: absolute; inset: 4px; border: 1px solid rgba(255,255,255,.12); pointer-events: none }
+.chat .label { position: absolute; left: 0; right: 0; top: -42px; text-align: center;
+  font: 300 20px/28px var(--font); letter-spacing: .4em; text-transform: uppercase; color: rgba(255,255,255,.85) }
+.chat .slot { position: absolute; inset: 22px 18px 18px }
+/* outside OBS: show where the chat will go */
+.preview .chat .slot { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; font: 400 21px 'Segoe UI', Arial, sans-serif; color: rgba(255,255,255,.75) }
+.preview .chat .slot p b { color: #fff; font-weight: 600; margin-right: 8px }
+.chat.hidden { display: none }
+
+@media (prefers-reduced-motion: reduce) { .team .float { animation: none } }
+
+/* "Starting in" and "Live chat" labels are hidden for a calmer look – delete these two lines to show them again */
+.countdown .label { display: none }
+.chat .label { display: none }

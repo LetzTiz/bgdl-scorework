@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beans GD League – Starting Soon</title>
+<!--
+  OBS scene "Starting Soon" (Browser source, 1920×1080)
+
+  Address options (combine with &):
+    starting.html?until=19:30     count down to 19:30 today (best: use the same in casters.html)
+    starting.html?minutes=10      count down 10 minutes from when the source loads
+    &a=Hivemind&b=Goober          team names, if the overlay control panel isn't used
+    &heading=Gold League&sub=Matchday 3   heading lines (normally read from the sheet)
+    &chat=0                       hide the chat frame
+
+  Teams, tags, colours and logos come from the overlay control panel (overlay.html#control)
+  when it runs in the same OBS. The chat frame is empty: put your chat as its own browser
+  source on top of it in OBS.
+-->
+<!-- each file works from css/ (GitHub layout) or next to this file -->
+<link rel="stylesheet" href="css/scene.css" onerror="this.onerror=null;this.href='scene.css'">
+<link rel="stylesheet" href="css/starting.css" onerror="this.onerror=null;this.href='starting.css'">
+</head>
+<body>
+<div class="stage" id="stage">
+
+  <!-- heading: division (e.g. Gold League), below it the match day and date -->
+  <header id="title">
+    <h1 id="league"></h1>
+    <p class="sub" id="sub"></p>
+  </header>
+
+  <!-- slowly drifting GD shapes in the background (filled in by starting.js) -->
+  <div class="drift" id="drift" aria-hidden="true"></div>
+
+  <!-- team 1 (left) and team 2 (right), floating; .rec = rank and record from the sheet -->
+  <div class="team a" id="teamA"><div class="float"><div class="logo"></div></div><b class="name"></b><span class="rec"></span></div>
+  <div class="team b" id="teamB"><div class="float"><div class="logo"></div></div><b class="name"></b><span class="rec"></span></div>
+  <div class="vs">VS</div>
+
+  <!-- countdown -->
+  <div class="countdown">
+    <span class="label" id="cdLabel">Starting in</span>
+    <span class="clock" id="clock">--:--</span>
+  </div>
+
+  <!-- chat frame: the chat itself is a separate OBS source placed on top -->
+  <div class="chat" id="chat">
+    <span class="label">Live chat</span>
+    <div class="slot" id="chatSlot"></div>
+  </div>
+</div>
+
+<!-- Loads the scripts in order. Each one works from js/ (GitHub layout) or next to this file. -->
+<script>
+(function load(files, i) {
+  if (i >= files.length) return;
+  const tryPath = paths => {
+    const s = document.createElement('script');
+    s.src = paths[0];
+    s.onload = () => load(files, i + 1);
+    s.onerror = () => paths.length > 1 ? tryPath(paths.slice(1)) : load(files, i + 1);
+    document.body.appendChild(s);
+  };
+  tryPath(files[i]);
+})([['config.js'], ['js/sheet.js', 'sheet.js'], ['js/scene.js', 'scene.js'], ['js/starting.js', 'starting.js']], 0);
+</script>
+</body>
+</html>

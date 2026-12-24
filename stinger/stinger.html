@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beans GD League – stinger source</title>
+<!--
+  Source of the stinger transition (stinger/bgdl-stinger.webm).
+  Open it in a browser to watch it loop. The video is rendered from this page frame by frame
+  with a transparent background: render(t) draws the moment t (0 … DURATION seconds).
+
+  Orange bands cover the screen, a white GD cube jumps over a triple spike, the bands leave
+  right behind it. OBS transition point: 750 ms.
+
+  The jump is measured from real gameplay (1x speed, 60 fps): speed, height, length, rotation,
+  where it starts and lands. All of it is in blocks, so B alone changes the size.
+  RATE plays the whole transition faster.
+-->
+<style>
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent }
+  canvas { display: block }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const g = document.getElementById('c').getContext('2d');
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const easeOut = x => 1 - Math.pow(1 - x, 3), easeIn = x => x * x * x;
+
+const RATE = 1.25;              // playback speed: 1 = exactly like the gameplay clip
+const LENGTH = 2.05;            // seconds at 1x
+const DURATION = LENGTH / RATE; // seconds of the finished video
+const WHITE = '#fff', INK = '#160501';
+
+/* ---------- measured from gameplay ---------- */
+const B = 128;                  // one block in pixels
+const CX = 960, GY = 716;       // middle of the triple spike, ground line
+const SPEED     = 10.43 * B;    // 1x speed: 10.43 blocks per second
+const JUMP_FROM = CX - 2.342 * B;   // cube centre at take-off …
+const JUMP_TO   = CX + 2.110 * B;   // … and landing: 4.45 blocks, 0.43 s
+const JUMP_H    = 2.139 * B;    // highest point above the ground position
+const TURN      = 39.95 / B;    // degrees per pixel travelled: about half a turn per jump
+const REST_Y    = GY - 0.473 * B;   // cube centre on the ground
+const ENTER     = 0.20;         // moment the cube enters on the left
+const START_X   = -0.6 * B;
+
+const cubeX = t => START_X + (t - ENTER) * SPEED;
+const timeAt = x => ENTER + (x - START_X) / SPEED;
+function cubeAt(x) {
+  if (x <= JUMP_FROM) return { x, y: REST_Y, rot: 0, air: false };
+  if (x < JUMP_TO) {
+    const p = (x - JUMP_FROM) / (JUMP_TO - JUMP_FROM);
+    return { x, y: REST_Y - 4 * JUMP_H * p * (1 - p), rot: (x - JUMP_FROM) * TURN, air: true };
+  }
+  // the last two degrees snap into place within two frames
+  const landed = (JUMP_TO - JUMP_FROM) * TURN;
+  return { x, y: REST_Y, rot: lerp(landed, 180, clamp((x - JUMP_TO) / SPEED * 30)), air: false };
+}
+
+/* ---------- bands ---------- */
+// Lighter bands come in a little ahead of the dark one and leave a little after it.
+const IN = 0.35, OUT = 1.40, OUT_LEN = 0.45, SKEW = Math.tan(18 * Math.PI / 180), BAND_W = 3400;
+function bandX(t, lead) {
+  if (t + lead < IN) return lerp(-3700, -820, easeOut(clamp((t + lead) / IN)));
+  if (t - lead < OUT) return lerp(-820, -700, clamp((t - IN) / (OUT - IN)));
+  return lerp(-700, 2500, easeIn(clamp((t - lead - OUT) / OUT_LEN)));
+}
+function bandPath(x, from = 0, to = BAND_W) {
+  const top = x - SKEW * 60, bottom = x - SKEW * 1140;
+  g.beginPath();
+  g.moveTo(top + from, 0); g.lineTo(top + to, 0); g.lineTo(bottom + to, 1080); g.lineTo(bottom + from, 1080);
+  g.closePath();
+}
+
+/* ---------- level ---------- */
+function drawGround() {
+  const half = 7.25 * B, f = g.createLinearGradient(CX - half, 0, CX + half, 0);
+  f.addColorStop(0, 'rgba(255,255,255,0)'); f.addColorStop(.09, WHITE);
+  f.addColorStop(.91, WHITE); f.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = f; g.fillRect(CX - half, GY - 3, half * 2, 7);
+}
+function drawSpikes() {
+  g.fillStyle = WHITE;
+  for (const n of [-1, 0, 1]) {
+    const x = CX + n * B;
+    g.beginPath(); g.moveTo(x, GY - .98 * B); g.lineTo(x + .488 * B, GY); g.lineTo(x - .488 * B, GY); g.fill();
+  }
+}
+
+// Dashed trail along the cube's path; the dashes stay where they were drawn and fade out
+const PATH = (() => {
+  const pts = []; let len = 0, last = null;
+  for (let x = -7 * B; x <= 1920 + 3 * B; x += 2) {
+    const c = cubeAt(x);
+    if (last) len += Math.hypot(c.x - last.x, c.y - last.y);
+    pts.push({ x: c.x, y: c.y, len }); last = c;
+  }
+  return pts;
+})();
+const DASH = .45 * B, PERIOD = .87 * B;
+function drawTrail(t) {
+  const now = cubeX(t);
+  g.lineWidth = .107 * B; g.lineJoin = 'round'; g.lineCap = 'butt'; g.strokeStyle = WHITE;
+  let run = [];
+  const flush = () => {
+    if (run.length > 1) {
+      const age = t - timeAt(run[0].x);
+      g.globalAlpha = clamp((1.0 - age) / .15);
+      g.beginPath(); run.forEach((p, i) => i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.stroke();
+    }
+    run = [];
+  };
+  let k = -1;
+  for (const p of PATH) {
+    if (p.x > now) break;
+    const n = Math.floor(p.len / PERIOD), on = p.len - n * PERIOD < DASH;
+    if (!on || n !== k) flush();
+    if (on) { run.push(p); k = n; }
+  }
+  flush(); g.globalAlpha = 1;
+}
+
+// Little squares kicked up while the cube slides on the ground (fixed seed: same every time)
+const DUST = (() => {
+  let s = 11; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const out = [];
+  for (let t = ENTER - .1; t < LENGTH; t += .015) {
+    const c = cubeAt(cubeX(t));
+    const d = { t, x: c.x - (.42 + r() * .16) * B, up: r(), vx: (.2 + r() * 1.3) * B, vy: (.15 + r() * 1.1) * B,
+                size: (.10 + r() * .13) * B, life: .16 + r() * .22 };
+    if (!c.air) out.push(d);
+  }
+  return out;
+})();
+function drawDust(t) {
+  g.fillStyle = WHITE;
+  for (const d of DUST) {
+    const a = t - d.t; if (a < 0 || a > d.life) continue;
+    const s = d.size * (1 - a / d.life);
+    const y = Math.min(GY - s / 2, GY - (.06 + d.up * .10) * B - d.vy * a);
+    g.fillRect(d.x + d.vx * a - s / 2, y - s / 2, s, s);
+  }
+}
+
+function drawCube(t) {
+  const c = cubeAt(cubeX(t));
+  const sq = (size, colour) => { g.fillStyle = colour; g.fillRect(-size / 2, -size / 2, size, size); };
+  g.save(); g.beginPath(); g.rect(0, 0, 1920, GY); g.clip();      // the ground hides what is below the line
+  g.translate(c.x, c.y); g.rotate(c.rot * Math.PI / 180);
+  g.fillStyle = WHITE; g.beginPath(); g.roundRect(-.547 * B, -.547 * B, 1.094 * B, 1.094 * B, .06 * B); g.fill();
+  sq(1.013 * B, INK); sq(.93 * B, WHITE); sq(.533 * B, INK); sq(.2 * B, WHITE);
+  g.restore();
+}
+
+/* ---------- one moment ---------- */
+function render(seconds) {
+  const t = seconds * RATE;
+  g.clearRect(0, 0, 1920, 1080);
+  for (const [lead, colour] of [[.14, '#c8661a'], [.07, '#8a3a0e']]) { bandPath(bandX(t, lead)); g.fillStyle = colour; g.fill(); }
+
+  const x = bandX(t, 0), f = g.createLinearGradient(x, 0, x + BAND_W, 0);
+  f.addColorStop(0, '#4a1805'); f.addColorStop(1, '#1e0801');
+  bandPath(x); g.fillStyle = f; g.fill();
+
+  // the level belongs to the dark band: it is uncovered and wiped away together with it
+  g.save(); bandPath(x); g.clip();
+  drawTrail(t); drawDust(t); drawSpikes(); drawCube(t); drawGround();
+  g.restore();
+
+  g.fillStyle = '#f39a2e';                            // thin bright edges
+  bandPath(x, 0, 8); g.fill(); bandPath(x, BAND_W - 8, BAND_W); g.fill();
+}
+window.render = render; window.cubeAt = cubeAt;
+
+// when opened directly: loop it
+if (!location.search.includes('frame')) {
+  const start = performance.now();
+  (function loop(now) { render(Math.min(((now - start) / 1000) % (DURATION + .6), DURATION)); requestAnimationFrame(loop); })(start);
+} else render(0);
+</script>
+</body>
+</html>
