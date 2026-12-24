@@ -95,8 +95,10 @@ Browser source (1920×1080): `https://bgdl-standings.pages.dev/players`
 - Without a picture the card shows a GD cube in the team colour
 
 ## Starting Soon scene in OBS
-Browser source (1920×1080): `https://bgdl-standings.pages.dev/starting?until=19:30`
-- `?until=19:30` counts down to 19:30, `?minutes=10` counts down 10 minutes from when the source loads
+Browser source (1920×1080): `https://bgdl-standings.pages.dev/starting`
+- The start time is set in the control panel (box STREAM START): type a time like 19:30 and press Enter, or use "In 10 min".
+  Starting Soon and Casters follow right away. Without a start time they show "Starting soon" instead of a countdown.
+- Without the control panel: `?until=19:30` or `?minutes=10` in the address. A time from the control panel always wins.
 - The heading (e.g. Gold League / Matchday 3) and the table positions come from the sheet;
   `&heading=...&sub=...` sets them by hand, `&chat=0` hides the chat frame
 - `&a=Team&b=Team` sets the teams; otherwise they come from the overlay control panel
@@ -104,9 +106,8 @@ Browser source (1920×1080): `https://bgdl-standings.pages.dev/starting?until=19
 
 ## Casters scene (Discord call) in OBS
 1. New scene "Casters". Add a Browser source (1920×1080):
-   `https://bgdl-standings.pages.dev/casters?until=19:30`
-   Use the **same** `until=` time as on the Starting Soon scene, then both clocks always match.
-   (Without `until=`, the corner shows the time the Starting Soon scene saved.)
+   `https://bgdl-standings.pages.dev/casters`
+   The corner shows the start time from the control panel, like Starting Soon.
 2. Above it, add the screen share of the Discord call: Window Capture of the call window
    (crop it with Alt+drag) and fit it into the 16:9 frame (inside 1696×954, from x=112, y=98).
 3. Option: `&corner=right` puts the countdown in the top right.

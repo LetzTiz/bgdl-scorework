@@ -8,13 +8,12 @@
   OBS scene "Casters" (Browser source, 1920×1080, put it at the BOTTOM of the scene)
 
   The page draws the background, one 16:9 frame for the Discord call and a small countdown
-  in the corner that keeps ticking from the Starting Soon scene.
+  in the corner. The start time comes from the control panel (box STREAM START).
   Put the screen share of your Discord call (Window Capture of the call window) ABOVE this
   source and fit it into the frame.
 
   Address options (combine with &):
-    casters.html?until=19:30           same countdown as starting.html?until=19:30 (safest)
-                                       without it the corner follows the time the Starting Soon scene saved
+    ?until=19:30                       count down to 19:30, if no start time is set in the control panel
     &corner=right                      countdown in the top right instead of the top left
     &a=Hivemind&b=Goober               team names, if the overlay control panel isn't used
 -->
@@ -30,7 +29,7 @@
   <!-- corner: both teams with the countdown between them -->
   <div class="corner" id="corner">
     <div class="logo" id="logoA"></div>
-    <span class="clock" id="clock">--:--</span>
+    <span class="clock" id="clock"></span>
     <div class="logo" id="logoB"></div>
   </div>
 

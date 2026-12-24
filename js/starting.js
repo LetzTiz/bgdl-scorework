@@ -26,12 +26,12 @@ watchMatchInfo(r => {
   $('#teamB .rec').textContent = r.rec.b || '';
 });
 
-/* ---------- countdown (this scene sets the time for all scenes) ---------- */
+/* ---------- countdown to the start time from the control panel ---------- */
 runCountdown(true, left => {
-  const done = left === 0;
+  const done = !left;                                  // time is up, or no start time is set
   $('.countdown').classList.toggle('done', done);
   $('#cdLabel').textContent = done ? '' : 'Starting in';
-  setClock(left === null ? '--:--' : done ? 'Starting now' : fmtLeft(left));
+  setClock(left === null ? 'Starting soon' : done ? 'Starting now' : fmtLeft(left));
 });
 
 /* ---------- chat frame ---------- */
