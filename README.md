@@ -71,7 +71,14 @@ address for all of them (not the panel from a preview and the scenes from the li
 3. Docks → Custom Browser Docks: `https://bgdl-standings.pages.dev/overlay#control`
 
 The control panel also fills the other scenes: team names, colours and logos are the same everywhere.
-Use the exact team names from the sheet, then the league, match day and table are found automatically.
+Teams and players are chosen from lists that come from the sheet (Schedule and Roster tabs). A new team brings its players, logo,
+league, match day and table with it. "Other …" at the end of a list turns it into a text field, for guests and substitutes. Tag, colour and uploaded pictures are
+remembered for each team and player.
+
+The box SCENES shows which scenes are connected. If one stays grey: refresh it in OBS (Properties → Refresh cache of current page).
+Panel and scenes must run in the same OBS and use the same address. After an update of this project, OBS keeps showing the old version until
+the panel and the scenes are refreshed: refresh the panel, then press "Reload scenes".
+
 Level reveal: type the level name in the control panel. The GD level ID, creator and AREDL place come from the AREDL API,
 the picture from Level Thumbnails (levelthumbs.prevter.me) or, if there is none, from the verification video. The panel shows
 which picture was found. Own pictures: paste a link, or put `levels/<name>.jpg` into the project ("Sonic Wave" -> `levels/sonic-wave.jpg`).

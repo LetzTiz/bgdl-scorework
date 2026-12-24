@@ -38,6 +38,7 @@ const DEFAULT = {
 };
 
 /* ---------- state + sync ---------- */
+const SCENES = [['starting','Starting Soon'],['casters','Casters'],['players','Players'],['match','Match']];
 let S = load();
 let seen = S.events.length ? S.events[S.events.length-1].id : 0;
 function load(){
@@ -577,6 +578,11 @@ function buildControl(){
   <div class="ctl">
     <h1>GD LEAGUE · CONTROL<small>Level race format · changes show up in the overlay instantly</small></h1>
     <div class="col">
+      <div class="box"><h3>SCENES <span class="mini">open right now</span></h3>
+        <div class="row" id="scenes">${SCENES.map(([k,n])=>`<span class="pill" data-scene="${k}">${n}</span>`).join('')}<button data-a="reloadScenes" style="margin-left:auto">Reload scenes</button></div>
+        <div class="ptsinfo" id="sceneHelp"></div>
+      </div>
+
       <div class="box"><h3>STREAM START <span class="mini">Starting Soon &amp; Casters</span></h3>
         <div class="row"><input id="stTime" placeholder="HH:MM" maxlength="5" autocomplete="off" style="width:78px"><button class="pri" data-a="startSet">Set</button>
           <button data-a="startIn" data-d="5">In 5 min</button><button data-a="startIn" data-d="10">In 10 min</button></div>
@@ -598,7 +604,7 @@ function buildControl(){
       </div>
 
       <div class="box"><h3>LEVEL <span class="mini">shows “???” until revealed</span></h3>
-        <div class="row"><input data-k="level.name" placeholder="Level" list="levels" style="flex:1.3"><input data-k="level.creator" placeholder="Creator" style="flex:1"></div><datalist id="levels"></datalist>
+        <div class="row"><input data-k="level.name" placeholder="Level" list="levels" style="flex:1.3"><datalist id="levels"></datalist><input data-k="level.creator" placeholder="Creator" style="flex:1"></div>
         <div class="row"><span class="mini">GD level ID</span><input data-k="level.id" placeholder="e.g. 10565740" style="width:110px"><span class="mini">AREDL #</span><input data-k="level.aredl" placeholder="e.g. 120" style="width:70px"></div>
         <div class="row"><input data-k="level.pic" placeholder="Own picture link (optional)" style="flex:1"></div>
         <div class="row"><div class="lvimg" id="lvImg"></div><span class="mini" id="lvInfo" style="flex:1"></span>
@@ -610,7 +616,7 @@ function buildControl(){
         <div class="teamrow">
           <input type="color" data-k="teams.${t}.color">
           <input data-k="teams.${t}.tag" placeholder="TAG">
-          <input data-k="teams.${t}.name" placeholder="Team name">
+          <span class="pick"><select data-team="${t}" title="Team"></select><input placeholder="Team name" hidden></span>
           <label class="logobtn" data-logo="${t}" title="Upload logo"><input class="logoin" type="file" accept="image/*" data-logoin="${t}"></label>
         </div>`).join('')}
         <div class="scorectl">
@@ -621,8 +627,8 @@ function buildControl(){
       </div>
 
       <div class="box"><h3>PLAYERS <span class="mini">type death % → Enter</span></h3>
-        <div id="pls"></div><datalist id="ros-A"></datalist><datalist id="ros-B"></datalist>
-        <div class="ptsinfo">Names come from the Roster tab, country and hardest are filled in from there. Pictures: upload here or put players/name.png in the project.</div>
+        <div id="pls"></div>
+        <div class="ptsinfo">The lists show the players from the Roster tab, country and hardest are filled in from there. Pictures: upload here or put players/name.png in the project.</div>
       </div>
 
       <div class="box"><h3>ROUND</h3>
@@ -660,9 +666,8 @@ function buildControl(){
     <div class="prevwrap">
       <div class="prev"></div>
       <div class="hint">
-        <b style="color:var(--txt)">OBS:</b> add this file as a <b>Browser source</b> (1920×1080, “Local file”) → shows only the transparent overlay.
-        Control panel as a <i>Custom browser dock</i> with <code>file:///PATH/overlay.html#control</code>.
-        Put the four game captures <b>below</b> the overlay, each 896×504: left column x 64, right column x 960, upper row y 72, lower row y 576. Shortcuts: <kbd>P</kbd> timer · <kbd>S</kbd> stats board · <kbd>R</kbd>/<kbd>T</kbd>/<kbd>M</kbd>/<kbd>H</kbd> sidebar · <kbd>1</kbd>–<kbd>4</kbd> player % field.
+        <b style="color:var(--txt)">OBS:</b> Browser sources (1920×1080): ${[['Match','overlay','#overlay'],['Starting Soon','starting',''],['Players','players',''],['Casters','casters','']].map(([n,f,h])=>`${n} <code>${esc(pageUrl(f)+h)}</code>`).join(' · ')}.
+        This panel as a <i>Custom browser dock</i>: <code>${esc(pageUrl('overlay')+'#control')}</code>. Put the four gameplay sources <b>below</b> the match scene, each 896×504: left column x 64, right column x 960, upper row y 72, lower row y 576. Shortcuts: <kbd>P</kbd> timer · <kbd>S</kbd> stats board · <kbd>R</kbd>/<kbd>T</kbd>/<kbd>M</kbd>/<kbd>H</kbd> sidebar · <kbd>1</kbd>–<kbd>4</kbd> player % field.
       </div>
     </div>
   </div>`;
@@ -684,7 +689,8 @@ function buildControl(){
     if(a==='adj') act.adj(b.dataset.t, +b.dataset.d);
     else if(a==='complete') act.complete(i);
     else if(a==='death'){ const inp=app.querySelector('#pc'+i); if(inp.value!==''){ act.death(i, +inp.value); inp.value=''; } }
-    else if(a==='avdel'){ delete S.players[i].avatar; save(); }
+    else if(a==='avdel'){ remember('pic',S.players[i].name,null); S.players[i].avatar=''; save(); }
+    else if(a==='reloadScenes') reloadScenes();
     else if(a==='tadd') act.timerAdd(+b.dataset.d);
     else if(a==='sv') act.side(b.dataset.v);
     else if(a==='startIn') setStart(Date.now()+b.dataset.d*60000);
@@ -717,7 +723,7 @@ function buildControl(){
     <div class="pl" data-pl="${i}">
       <div class="row">
         <label class="avbtn" data-av="${i}" title="Upload profile picture"><input class="logoin" type="file" accept="image/*" data-avin="${i}"></label>
-        <input class="n" data-pk="name" data-i="${i}" placeholder="Name" list="ros-${p.team}">
+        <span class="pick n"><select data-player="${i}" title="Player"></select><input placeholder="Player name" hidden></span>
         <select data-pk="team" data-i="${i}"><option value="A"></option><option value="B"></option></select>
         <button data-a="avdel" data-i="${i}" title="Remove profile picture">✕</button>
       </div>
@@ -736,22 +742,24 @@ function buildControl(){
       // square crop from the center, 480px (shown large in the players scene)
       const c=document.createElement('canvas'); c.width=c.height=480; const sz=Math.min(img.width,img.height);
       c.getContext('2d').drawImage(img,(img.width-sz)/2,(img.height-sz)/2,sz,sz,0,0,480,480);
-      S.players[i].avatar=c.toDataURL('image/jpeg',0.85); save(); inp.value=''; };
+      S.players[i].avatar=c.toDataURL('image/jpeg',0.85); remember('pic',S.players[i].name,S.players[i].avatar); save(); inp.value=''; };
     img.src=URL.createObjectURL(f);
   }));
   box.querySelectorAll('[data-pk]').forEach(el=>{
     el.addEventListener('input',()=>{ const p=S.players[+el.dataset.i]; const k=el.dataset.pk;
       p[k] = k==='best' ? clamp(+el.value||0,0,100) : el.value;
       if(k==='best'){ p.bestT=elapsed(); p.bestAt=Date.now(); }
-      if(k==='name') fromRoster(p);
-      if(k==='team') el.closest('.pl').querySelector('[data-pk=name]').setAttribute('list','ros-'+p.team);
+      if(k==='team'){ clearPlayer(p); applySheet(); }
       save(); });
   });
   box.querySelectorAll('input[id^=pc]').forEach(el=>el.addEventListener('keydown',e=>{
     if(e.key==='Enter' && el.value!==''){ act.death(+el.id.slice(2), +el.value); el.value=''; }
   }));
   app.querySelector('#liveT').addEventListener('change',()=>act.liveTable());
-  app.querySelectorAll('[data-k=sheetUrl],[data-k$=".name"]').forEach(el=>el.addEventListener('change',()=>loadSheet()));   // new team: maybe the other division
+  app.querySelector('[data-k=sheetUrl]').addEventListener('change',()=>loadSheet());
+  app.querySelectorAll('[data-team]').forEach(el=>picker(el,v=>setTeam(el.dataset.team,v)));
+  app.querySelectorAll('[data-player]').forEach(el=>picker(el,v=>setPlayer(+el.dataset.player,v)));
+  showScenes(); setInterval(showScenes,1000);
   loadSheet(); setInterval(loadSheet, 60000);
   let wait; app.querySelectorAll('[data-k="level.name"],[data-k="level.id"],[data-k="level.pic"]').forEach(el=>el.addEventListener('input',()=>{ clearTimeout(wait); wait=setTimeout(()=>findLevel(el.dataset.k==='level.name'),600); }));
   ['id','aredl','creator'].forEach(f=>app.querySelector(`[data-k="level.${f}"]`).addEventListener('input',()=>{ S.level.hand={...S.level.hand,[f]:norm(S.level.name)}; }));
@@ -850,34 +858,99 @@ function fromRoster(p){
   const is=r=>norm(r.player)===norm(p.name), list=S.roster||[];
   const r=list.find(r=>is(r) && norm(r.team)===norm(S.teams[p.team].name)) || list.find(is) || {}, old=p.sheet||{};
   for(const k of ['country','hardest']) if(!p[k] || p[k]===old[k]) p[k]=r[k]||'';
-  p.sheet={country:r.country||'',hardest:r.hardest||''}; p.from=r.team||'';
+  p.sheet={country:r.country||'',hardest:r.hardest||''};
 }
 
-/* the control panel fetches the sheet and shares the result with the overlay.
-   It loads every division and uses the one in which the two teams play each other. */
+/* The control panel loads the sheet (every division and the Roster tab) and shares what the match needs with the overlay.
+   The last copy is kept, so the lists are there right away and also when Google can't be reached. */
+let sheetData=null;                                // {divs:[{name, ms:[matches]}], roster:[{team,slot,player,country,hardest}]}
+try{ sheetData=JSON.parse(localStorage.getItem('gdleague-sheet')); }catch(e){}
 async function loadSheet(){
-  if(!S.sheetUrl){ S.matches=null; S.division=''; S.sheetStatus=''; save(); return; }
-  const divs=(typeof CONFIG !== 'undefined' && CONFIG.divisions) || [{name:'',tab:'Schedule'}];
-  const got=[]; let err=null;
-  for(const d of divs){ try{ got.push({name:d.name, ms:parseSchedule(await loadTabRows(S.sheetUrl,d.tab))}); }catch(e){ err=e; } }
-  if(!got.length) S.sheetStatus='err:'+((err&&err.message)||'could not load');
+  if(!S.sheetUrl){ sheetData=null; S.matches=null; S.division=''; S.sheetStatus=''; save(); return; }
+  const cfg=typeof CONFIG !== 'undefined' ? CONFIG : {}, divs=[]; let err=null;
+  for(const d of cfg.divisions || [{name:'',tab:'Schedule'}]){ try{ divs.push({name:d.name, ms:parseSchedule(await loadTabRows(S.sheetUrl,d.tab))}); }catch(e){ err=e; } }
+  let roster=sheetData?.roster||[];
+  try{ roster=rosterRows(await loadTabRows(S.sheetUrl,cfg.rosterTab||'Roster')); }catch(e){ /* keep the last one */ }
+  if(!divs.length) S.sheetStatus='err:'+((err&&err.message)||'could not load');
   else {
-    const a=norm(S.teams.A.name), b=norm(S.teams.B.name), has=(d,...n)=>n.every(x=>d.ms.some(m=>norm(m.t1)===x||norm(m.t2)===x));
-    const d=got.find(d=>has(d,a,b)) || got.find(d=>has(d,a)||has(d,b)) || got[0];
-    S.matches=d.ms; S.division=d.name;
-    try{
-      const all=rosterRows(await loadTabRows(S.sheetUrl,(typeof CONFIG !== 'undefined' && CONFIG.rosterTab)||'Roster'));
-      const a=norm(S.teams.A.name), b=norm(S.teams.B.name);
-      S.roster=all.filter(r=>[a,b].includes(norm(r.team)));
-      S.players.forEach((p,i)=>{   // the team was changed: its old players go
-        if(p.from && norm(p.from)!==norm(S.teams[p.team].name)) Object.assign(p,{name:`Player ${i+1}`,avatar:'',country:'',hardest:'',sheet:null,from:''}); });
-      S.players.forEach(p=>{   // "Player 1" … are placeholders: take the first free player of the team
-        if(/^Player \d$/.test(p.name)){ const free=S.roster.find(r=>norm(r.team)===norm(S.teams[p.team].name) && !S.players.some(q=>norm(q.name)===norm(r.player))); if(free) p.name=free.player; }
-        fromRoster(p); });
-    }catch(e){ /* no roster: names and details can be typed in */ }
-    S.sheetStatus=`ok:${d.name?d.name+' · ':''}${d.ms.length} matches · `+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+    sheetData={divs,roster}; try{ localStorage.setItem('gdleague-sheet',JSON.stringify(sheetData)); }catch(e){}
+    applySheet();
+    S.sheetStatus=`ok:${S.division?S.division+' · ':''}${S.matches.length} matches · `+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   }
   save();
+}
+// Division, schedule and players for the two teams on stream. The division is the one in which they play each other.
+function applySheet(){
+  if(!sheetData?.divs?.length) return;
+  const a=norm(S.teams.A.name), b=norm(S.teams.B.name), has=(d,...n)=>n.every(x=>d.ms.some(m=>norm(m.t1)===x||norm(m.t2)===x));
+  const d=sheetData.divs.find(d=>has(d,a,b)) || sheetData.divs.find(d=>has(d,a)||has(d,b)) || sheetData.divs[0];
+  S.matches=d.ms; S.division=d.name;
+  S.roster=sheetData.roster.filter(r=>[a,b].includes(norm(r.team)));
+  S.players.forEach(p=>{                             // "Player 1" … are placeholders: take the first free player of the team
+    if(/^Player \d$/.test(p.name)){ const free=S.roster.find(r=>norm(r.team)===norm(S.teams[p.team].name) && !S.players.some(q=>norm(q.name)===norm(r.player)));
+      if(free){ p.name=free.player; p.avatar=recall('pic',p.name)||''; } }
+    fromRoster(p); });
+}
+
+// Address of another page of this project, written the same way as the current one (with or without .html)
+function pageUrl(f){ return location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')+f+(/\.html$/.test(location.pathname)?'.html':''); }
+
+/* ---------- choosing teams and players ----------
+   Tag, colour and logo of a team and the uploaded picture of a player are remembered by name and come back with them. */
+const memKey=(kind,name)=>`gdleague-${kind}-${slug(name)}`;
+function remember(kind,name,v){ try{ v ? localStorage.setItem(memKey(kind,name),JSON.stringify(v)) : localStorage.removeItem(memKey(kind,name)); }catch(e){} }
+function recall(kind,name){ try{ return JSON.parse(localStorage.getItem(memKey(kind,name))); }catch(e){ return null; } }
+function tagOf(name){ const w=name.replace(/['’`´]/g,'').split(/\s+/).filter(Boolean); return (w.length>1 ? w.map(x=>x[0]).join('').slice(0,3) : (w[0]||'').slice(0,4)).toUpperCase(); }
+function clearPlayer(p){ Object.assign(p,{name:`Player ${S.players.indexOf(p)+1}`,avatar:'',country:'',hardest:'',sheet:null}); }
+
+function setTeam(t, name){
+  const T=S.teams[t], o=S.teams[t==='A'?'B':'A']; if(norm(name)===norm(T.name)) return;
+  remember('team',T.name,{tag:T.tag,color:T.color,logo:T.logo});
+  const m=recall('team',name)||{};
+  Object.assign(T,{name,tag:m.tag||tagOf(name),logo:m.logo||'',color:[m.color,DEFAULT.teams[t].color].find(c=>c&&c!==o.color)||T.color});
+  S.players.filter(p=>p.team===t).forEach(clearPlayer);
+  applySheet(); save(); loadSheet();
+}
+function setPlayer(i, name){
+  const p=S.players[i], q=S.players.find(x=>x!==p && norm(x.name)===norm(name)); if(norm(name)===norm(p.name)) return;
+  if(q) for(const k of ['name','avatar','country','hardest','sheet']) [p[k],q[k]]=[q[k],p[k]];      // already in another window: swap the two
+  else { clearPlayer(p); p.name=name; p.avatar=recall('pic',name)||''; fromRoster(p); }
+  save();
+}
+
+// A list with "Other …" at the end, which turns it into a text field
+const OTHER='__other__';
+function picker(el, choose){
+  const inp=el.nextElementSibling, close=()=>{ inp.hidden=true; el.hidden=false; syncControl(); };
+  el.addEventListener('change',()=>{
+    if(el.value===OTHER){ el.hidden=true; inp.hidden=false; inp.value=''; inp.focus(); return; }
+    const v=el.value; el.blur(); choose(v); });
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') inp.blur(); if(e.key==='Escape'){ inp.value=''; inp.blur(); } });
+  inp.addEventListener('blur',()=>{ const v=inp.value.trim(); close(); if(v) choose(v); });
+}
+// groups: [[label, [names]]]; only rebuilt when something changed, so an open list doesn't close
+function fillPicker(el, groups, value, off=''){
+  const known=groups.some(g=>g[1].some(n=>norm(n)===norm(value))), opt=n=>`<option value="${esc(n)}"${norm(n)===norm(off)&&off?' disabled':''}>${esc(n)}</option>`;
+  const html=(known?'':opt(value))+groups.filter(g=>g[1].length).map(([l,ns])=>l?`<optgroup label="${esc(l)}">${ns.map(opt).join('')}</optgroup>`:ns.map(opt).join('')).join('')+`<option value="${OTHER}">Other …</option>`;
+  if(el.dataset.h!==html){ el.dataset.h=html; el.innerHTML=html; }
+  el.value=[...el.options].find(o=>norm(o.value)===norm(value))?.value ?? value;
+}
+function teamGroups(){
+  const seen=new Set(), take=names=>[...new Set(names)].filter(n=>n && !seen.has(norm(n)) && seen.add(norm(n))).sort((a,b)=>a.localeCompare(b));
+  if(!sheetData) return [];
+  return [...sheetData.divs.map(d=>[d.name,take(d.ms.flatMap(m=>[m.t1,m.t2]))]), ['Only in the roster',take(sheetData.roster.map(r=>r.team))]];
+}
+
+/* ---------- which scenes are open ----------
+   Every scene leaves a sign of life in the browser storage (js/scene.js, for the match scene at the end of this file).
+   The storage only reaches pages in the same browser and from the same address. */
+const alive = k => { try{ return Date.now()-(+localStorage.getItem('gdleague-on-'+k)||0) < 70000; }catch(e){ return false; } };   // browsers slow hidden tabs down to one sign a minute
+function reloadScenes(){ try{ localStorage.setItem('gdleague-reload',String(Date.now())); }catch(e){} }
+function showScenes(){
+  const off=SCENES.filter(([k])=>!alive(k));
+  document.querySelectorAll('[data-scene]').forEach(x=>x.classList.toggle('on',!off.some(([k])=>k===x.dataset.scene)));
+  const h = !off.length ? '' : `Grey scenes don’t follow this panel. Refresh them in OBS (Properties → Refresh cache of current page). They must run in the same OBS or browser as this panel and use the address <b>${esc(location.host||'of this file')}</b>.`;
+  const el=document.querySelector('#sceneHelp'); if(el.dataset.h!==h){ el.dataset.h=h; el.innerHTML=h; }
 }
 
 function syncControl(){
@@ -894,7 +967,8 @@ function syncControl(){
   S.players.forEach((p,i)=>{
     const row=app.querySelector(`[data-pl="${i}"]`); row.style.setProperty('--tc',tc(p.team));
     row.querySelectorAll('[data-pk]').forEach(el=>{ if(el!==document.activeElement) el.value=p[el.dataset.pk]??''; });
-    const sel=row.querySelector('select'); sel.options[0].text=S.teams.A.tag; sel.options[1].text=S.teams.B.tag;
+    fillPicker(row.querySelector('[data-player]'),[['',(S.roster||[]).filter(r=>norm(r.team)===norm(S.teams[p.team].name)).map(r=>r.player)]],p.name);
+    const sel=row.querySelector('[data-pk=team]'); sel.options[0].text=S.teams.A.tag; sel.options[1].text=S.teams.B.tag;
     const ab=row.querySelector('.avbtn'), pic=p.avatar||logoOf(p.name,'players'); ab.style.backgroundImage=pic?`url(${pic})`:''; ab.classList.toggle('has',!!pic);
     row.querySelector('[data-a=avdel]').style.display=p.avatar?'':'none';
     const me=rk.find(x=>x.i===i); row.querySelector('.rkc').textContent= me.rank==='–' ? 'no progress yet' : `${p.done?'beaten at '+mmss(p.bestT)+' · ':''}currently ${ord(me.rank)} · +${me.pts}`;
@@ -902,7 +976,7 @@ function syncControl(){
   const pts=roundPts(rk), A=S.teams.A, B=S.teams.B;
   const allDone = timeLeft()<=0 || beaten();
   app.querySelectorAll('[data-a=complete]').forEach(b=>{ const p=S.players[+b.dataset.i]; b.textContent=p.done?'Undo beaten':'Beaten ✓'; b.disabled=S.roundOver||(beaten()&&!p.done); });
-  ['A','B'].forEach(t=>app.querySelector('#ros-'+t).innerHTML=(S.roster||[]).filter(r=>norm(r.team)===norm(S.teams[t].name)).map(r=>`<option value="${esc(r.player)}">`).join(''));
+  const groups=teamGroups(); ['A','B'].forEach(t=>fillPicker(app.querySelector(`[data-team="${t}"]`),groups,S.teams[t].name,S.teams[t==='A'?'B':'A'].name));
   const tb=app.querySelector('#bTimer'); tb.textContent=S.timer.end?'Pause (P)':'Start (P)'; tb.classList.toggle('on',!!S.timer.end);
   app.querySelector('#status').innerHTML =
     `Round <b>${S.round}/${S.rounds}</b> · ${S.roundOver?'<b>scored</b>':'running'} · Live: <b>${A.tag} ${pts.A} – ${pts.B} ${B.tag}</b><br>`+
@@ -918,10 +992,15 @@ function syncControl(){
   const ss=app.querySelector('#sheetStatus'), st=S.sheetStatus||'', cm=thisMatch();
   ss.innerHTML = !S.sheetUrl ? 'No sheet linked.' : st.startsWith('ok:') ? `Loaded <b>${esc(st.slice(3))}</b>` :
     st.startsWith('err:') ? (IN_PREVIEW ? 'This preview can’t load data from Google – it works in OBS.' : `Could not load the sheet (${esc(st.slice(4))})${S.matches?' – showing the last loaded data':''}.`) : 'Loading…';
-  if(S.matches && !cm) ss.innerHTML += `<br>“${esc(S.teams.A.name)}” vs “${esc(S.teams.B.name)}” is not in the schedule – use the exact team names from the sheet.`;
+  if(S.matches && !cm) ss.innerHTML += `<br>“${esc(S.teams.A.name)}” vs “${esc(S.teams.B.name)}” is not in the schedule.`;
   else if(cm) ss.innerHTML += `<br>This match: match day ${esc(cm.day)}.`;
 }
 
+// The match scene tells the panel that it is open, and reloads when the panel asks for it
+if(MODE==='overlay'){
+  const born=Date.now(), sign=()=>{ try{ localStorage.setItem('gdleague-on-match',String(Date.now())); if(+localStorage.getItem('gdleague-reload')>born) location.reload(); }catch(e){} };
+  sign(); setInterval(sign,2000); addEventListener('pagehide',()=>{ try{ localStorage.removeItem('gdleague-on-match'); }catch(e){} });
+}
 window.GDL = { act, get state(){ return S; }, save, timeLeft };   // for scripts that drive the overlay from outside
 render();
 tick();

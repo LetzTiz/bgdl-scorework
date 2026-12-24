@@ -44,7 +44,11 @@ button.on{background:#1e4d36;border-color:#2f8a5c;color:#9ff0c6}
 .scorectl b{font:700 30px var(--disp);width:44px;text-align:center}
 .pl{border-left:4px solid var(--tc);padding-left:10px}
 .pl + .pl{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.pl .row input.n{flex:1}
+.pl .row .n{flex:1}
+.pick{display:flex;min-width:0} .pick>*{flex:1;width:100%} .pick>[hidden]{display:none}
+.pill{font:600 12px var(--ui);color:var(--mut);display:flex;align-items:center;gap:6px;margin-right:4px}
+.pill::before{content:"";width:9px;height:9px;border-radius:50%;background:#3a4470}
+.pill.on{color:var(--txt)} .pill.on::before{background:var(--green)}
 .mini{font:500 11px var(--ui);color:var(--mut)}
 .prevwrap{order:-1;width:100%;max-width:calc((100vh - 70px) * 16 / 9);margin:0 auto}
 .prev{width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:10px;border:1px solid var(--line);
