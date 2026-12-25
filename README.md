@@ -48,7 +48,8 @@ stinger/
 levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
 obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started
 players/                player pictures, e.g. player-one.png (optional)
-fonts/                  BGDL Condensed, the font of the OBS scenes (narrower Anton, free, OFL)
+fonts/                  BGDL Condensed, the font of the OBS scenes (narrower Anton, free, OFL);
+                        Inter and Chakra Petch for the control panel (free, OFL)
 ```
 
 The script order in index.html matters: config.js, then js/sheet.js, then the standings files.
