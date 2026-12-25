@@ -20,7 +20,7 @@ const DEFAULT = {
     A: {tag:'FGD', name:"Fightin' Dashers", color:'#9b4dff', logo:''},
     B: {tag:'RQM', name:'Requiem Aeternam', color:'#ffb020', logo:''}
   },
-  level: {name:'', creator:'', aredl:'', id:'', pic:'', img:'', video:'', revealed:false, at:0},   // id = GD level ID, pic = own picture link, img = picture that was found
+  level: {name:'', creator:'', aredl:'', diff:'', id:'', pic:'', img:'', video:'', revealed:false, at:0},   // id = GD level ID, pic = own picture link, img = picture that was found
   players: [
     {name:'Player 1', team:'A', cur:0, best:0, bestT:0, done:false, country:'', hardest:''},
     {name:'Player 2', team:'A', cur:0, best:0, bestT:0, done:false, country:'', hardest:''},
@@ -505,7 +505,7 @@ const act = {
   nextRound(){
     if(!S.roundOver || S.results.length>=S.rounds) return;
     S.round = S.results.length+1; S.roundOver=false; S.level.revealed=false;
-    S.level={name:'',creator:'',aredl:'',id:'',pic:'',img:'',video:'',revealed:false,at:0};
+    S.level={name:'',creator:'',aredl:'',diff:'',id:'',pic:'',img:'',video:'',revealed:false,at:0};
     freshPlayers(); freshTimer(); save();
   },
   resetMatch(){ S.score=null; S.results=[]; S.round=1; S.roundOver=false; S.adj={A:0,B:0}; freshPlayers(); freshTimer(); save(); },
@@ -625,7 +625,7 @@ function buildControl(){
       <p class="warn" id="sheetStatus" hidden></p>
 
       <h3>Level</h3>
-      <div class="line"><div class="lvimg" id="lvImg"></div><div class="grow"><input data-k="level.name" placeholder="Level name" list="levels"><datalist id="levels"></datalist><p id="lvInfo"></p></div><button class="ic" data-edit title="Fill in by hand">✎</button></div>
+      <div class="line"><div class="lvimg" id="lvImg"></div><div class="grow"><input data-k="level.name" placeholder="Level name or ID" list="levels" autocomplete="off"><datalist id="levels"></datalist><p id="lvInfo"></p></div><button class="ic" data-edit title="Fill in by hand">✎</button></div>
       <div class="line more" hidden><input data-k="level.creator" placeholder="Creator" style="flex:2"><input data-k="level.aredl" placeholder="AREDL #"><input data-k="level.id" placeholder="Level ID"><input data-k="level.pic" placeholder="Picture link" style="flex-basis:100%"></div>
 
       <details><summary>More</summary>
@@ -718,7 +718,7 @@ function buildControl(){
   loadSheet(); setInterval(loadSheet, 60000);
   let wait; app.querySelectorAll('[data-k="level.name"],[data-k="level.id"],[data-k="level.pic"]').forEach(el=>el.addEventListener('input',()=>{ clearTimeout(wait); wait=setTimeout(()=>findLevel(el.dataset.k==='level.name'),600); }));
   ['id','aredl','creator'].forEach(f=>app.querySelector(`[data-k="level.${f}"]`).addEventListener('input',()=>{ S.level.hand={...S.level.hand,[f]:norm(S.level.name)}; }));
-  aredlList().then(l=>{ app.querySelector('#levels').innerHTML=l.map(x=>`<option value="${esc(x.name)}">`).join(''); });
+  levelList();
   if(S.level.name && !S.level.img) findLevel(true);
 }
 
@@ -745,6 +745,7 @@ function showStart(){
 
 /* ---------- level data and picture ----------
    Name -> GD level ID and place: AREDL API. If it can't be reached: the old AREDL files on GitHub (ID and video, state of May 2025).
+   Not on AREDL (every other level) -> functions/find-level.js, which searches GDHistory. A level ID works instead of the name.
    ID -> picture: Level Thumbnails (the server of the GD mod), otherwise the preview picture of the verification video.
    Own pictures win: a link in the control panel or levels/<name>.jpg/.png/.webp in the project. */
 const AREDL_API = 'https://api.aredl.net/v2/api/aredl/levels', AREDL_OLD = 'https://raw.githubusercontent.com/All-Rated-Extreme-Demon-List/AREDL/main/data/';
@@ -762,11 +763,31 @@ async function aredlFind(name, id){
       out.creator=who.global_name||who.username||''; out.video=v.video_url||''; }catch(e){ /* the list is enough */ }
     return out;
   }
-  if(!name) return null;
+  if(!name || list.length) return null;
   try{
     const file=norm(name).replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''), d=await getJSON(AREDL_OLD+encodeURIComponent(file)+'.json');
-    return {id:d.id||'',name:d.name,place:'',creator:isNaN(d.author)?d.author:'',video:d.verification||'',src:list.length?'old AREDL data':'old AREDL data (API not reachable)'};
+    return {id:d.id||'',name:d.name,place:'',creator:isNaN(d.author)?d.author:'',video:d.verification||'',src:'old AREDL data (API not reachable)'};
   }catch(e){ return null; }
+}
+// The demons in the game itself: many copies on the servers have the same name
+const OFFICIAL = [['14','Clubstep'],['18','Theory of Everything 2'],['20','Deadlocked']].map(([id,name])=>({id,name,creator:'RobTop',diff:'Demon',src:'official level'}));
+let similar=[];                                     // last search result, offered in the list under the level name
+async function levelData(name, id){                 // null: no such level, undefined: the search can't be reached
+  const hit=OFFICIAL.find(l=>name&&norm(l.name)===norm(name)) || await aredlFind(name,id);
+  if(hit) return hit;
+  const job=levelJob; let list; try{ list=(await getJSON('find-level?q='+encodeURIComponent(id||name),16000)).levels; }catch(e){}
+  if(!Array.isArray(list)) return undefined;
+  if(job===levelJob){ similar=list; levelList(); }
+  const l=list.find(l=>id ? l.id===id : norm(l.name)===norm(name));
+  return l ? {...l,src:'GDHistory'} : null;
+}
+// Names from AREDL and from the last search. If a name exists more than once, the others are offered with their ID.
+async function levelList(){
+  const list=await aredlList(), names=new Set(list.map(x=>norm(x.name))), ids=new Set(list.map(x=>String(x.id)));
+  const more=similar.filter(l=>!ids.has(l.id)).map(l=>{
+    const by=[l.creator&&`by ${l.creator}`,l.diff||'unrated'].filter(Boolean).join(' · '), first=!names.has(norm(l.name)); names.add(norm(l.name));
+    return first ? `<option value="${esc(l.name)}" label="${esc(by)}">` : `<option value="${esc(l.id)}" label="${esc(l.name+' '+by)}">`; });
+  const el=document.querySelector('#levels'); if(el) el.innerHTML=more.join('')+list.map(x=>`<option value="${esc(x.name)}">`).join('');
 }
 const loads = (src, minWidth) => new Promise(ok=>{ const i=new Image(); i.onload=()=>ok(i.naturalWidth>=minWidth); i.onerror=()=>ok(false); i.src=src; });
 async function levelPicture(L){
@@ -779,20 +800,22 @@ async function levelPicture(L){
 }
 let levelJob=0, levelInfo={};                       // short: only while searching or if nothing was found, long: where the data comes from (tooltip)
 async function findLevel(byName){
-  const job=++levelJob, L=S.level, name=L.name.trim();
+  const job=++levelJob, L=S.level, name=L.name.trim(), byId=byName&&/^\d{5,10}$/.test(name);      // an ID in the name field
   levelInfo = name||L.id||L.pic ? {short:'Searching …'} : {}; syncControl();
   let hit=null;
-  if(byName ? name : L.id) hit = await aredlFind(byName?name:'', byName?'':L.id.trim());
+  if(byName ? name : L.id) hit = byName&&!byId ? await levelData(name,'') : await levelData('',byId?name:L.id.trim());
   if(job!==levelJob || S.level!==L && S.level.name!==L.name) return;        // something newer was typed in the meantime
   const M=S.level, found={id:String(hit?.id||''),aredl:String(hit?.place||''),creator:hit?.creator||''};
   if(!byName && hit && !M.name) M.name=hit.name;
+  if(byId && hit) M.name=document.querySelector('[data-k="level.name"]').value=hit.name;
   // values typed in by hand for this level stay, everything else belongs to an earlier level
   for(const f of ['id','aredl','creator']) if(!(M[f] && M.hand?.[f]===norm(M.name)) && (byName||f!=='id')) M[f]=found[f];
-  M.video=hit?.video||'';
+  if(byId && !hit) M.id=name;
+  M.video=hit?.video||''; M.diff=hit?.diff||'';
   const pic=await levelPicture(M);
   if(job!==levelJob) return;
   S.level.img=pic?pic.src:'';
-  levelInfo={short:name&&!hit&&!M.creator?`Not on AREDL${pic?'':', no picture'}`:'', long:[hit&&`Data: ${hit.src}`,pic&&`Picture: ${pic.from}`].filter(Boolean).join(' · ')};
+  levelInfo={short:hit||M.creator||!(name||M.id) ? '' : hit===undefined ? 'Not on AREDL, and the level search can’t be reached' : byId||!byName ? 'No level with this ID' : `Not found: ${similar.length?'pick it from the list or ':''}type the level ID`, long:[hit&&`Data: ${hit.src}`,pic&&`Picture: ${pic.from}`].filter(Boolean).join(' · ')};
   save();
 }
 
@@ -923,7 +946,7 @@ function syncControl(){
   $('#bEnd').hidden=S.roundOver; $('#bEnd').classList.toggle('pri',over); $('#bNext').hidden=!S.roundOver||finished; $('#bNew').hidden=!finished;
   const rv=$('#bReveal'); rv.textContent=L.revealed?'Hide level':'Reveal level'; rv.disabled=!L.name&&!L.revealed; rv.title=L.name||'Enter the level under Setup first';
   $('#lvImg').style.backgroundImage=L.img?`url("${L.img}")`:'';
-  const li=$('#lvInfo'); li.textContent = levelInfo.short || [L.creator&&`by ${L.creator}`,L.aredl&&`#${String(L.aredl).replace('#','')}`,L.name&&!L.img&&'no picture'].filter(Boolean).join(' · '); li.title=levelInfo.long||'';
+  const li=$('#lvInfo'); li.textContent = levelInfo.short || [L.creator&&`by ${L.creator}`,L.diff,L.aredl&&`#${String(L.aredl).replace('#','')}`,L.name&&!L.img&&'no picture'].filter(Boolean).join(' · '); li.title=levelInfo.long||'';
   $('#bBoard').classList.toggle('on',S.board); ['race','standings','matchday'].forEach(v=>$('#sv-'+v).classList.toggle('on',S.side===v));
   $('#liveT').checked=S.liveInTable;
   // only says something when something is wrong
