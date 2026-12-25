@@ -63,7 +63,7 @@ address for all of them (not the panel from a preview and the scenes from the li
 
 ## Match scene in OBS
 1. New scene "Match". Add a Browser source (1920×1080): `https://bgdl-standings.pages.dev/overlay#overlay`
-2. Below it, add the four game captures, each **896×504**:
+2. Below it, add the four gameplay sources, each **896×504** (a browser source for every online player, a game capture only for a game on this PC):
 
    | | Team 1 (left) | Team 2 (right) |
    |---|---|---|
@@ -72,14 +72,22 @@ address for all of them (not the panel from a preview and the scenes from the li
 
 3. Docks → Custom Browser Docks: `https://bgdl-standings.pages.dev/overlay#control`
 
+The control panel has two tabs (next to each other if the window is wide enough):
+- **Live**: score and timer, best % per player, Beaten, Reveal level, End round / Next round, and what is shown on stream (Standings, Match day,
+  Race, Stats; a second click hides it). More: correct the score, own message, restart round, new match.
+- **Setup**: start time, teams, players, level. ✎ opens the fields that are normally filled in by themselves. More: rounds, minutes, tags, sheet.
+
+"Died at" + Enter raises the best % when it is higher and shows the pop-up. To correct a best %, click on the number.
+Hold the mouse over a button to see its key: P timer, 1–4 player, S stats, T / M / R sidebar, H hide.
+
 The control panel also fills the other scenes: team names, colours and logos are the same everywhere.
 Teams and players are chosen from lists that come from the sheet (Schedule and Roster tabs). A new team brings its players, logo,
 league, match day and table with it. "Other …" at the end of a list turns it into a text field, for guests and substitutes. Tag, colour and uploaded pictures are
 remembered for each team and player.
 
-The box SCENES shows which scenes are connected. If one stays grey: refresh it in OBS (Properties → Refresh cache of current page).
+The dots at the bottom of Setup show which scenes are connected. If one stays grey: refresh it in OBS (Properties → Refresh cache of current page).
 Panel and scenes must run in the same OBS and use the same address. After an update of this project, OBS keeps showing the old version until
-the panel and the scenes are refreshed: refresh the panel, then press "Reload scenes".
+the panel and the scenes are refreshed: refresh the panel, then press "Reload" next to the dots.
 
 ### Scenes stay empty after OBS was restarted
 OBS loads each browser source once at the start. If the site can't be reached at that moment (Wi-Fi not ready yet), the scene stays empty until
@@ -89,12 +97,12 @@ Install it once: download the file, keep it in a fixed place, then OBS > Tools >
 
 Level reveal: type the level name in the control panel. The GD level ID, creator and AREDL place come from the AREDL API,
 the picture from Level Thumbnails (levelthumbs.prevter.me) or, if there is none, from the verification video. The panel shows
-which picture was found. Own pictures: paste a link, or put `levels/<name>.jpg` into the project ("Sonic Wave" -> `levels/sonic-wave.jpg`).
-If nothing is found, type the ID by hand; the reveal also works without a picture. "Reveal level" plays it (8 seconds).
+the picture that was found. Own pictures: paste a link under ✎, or put `levels/<name>.jpg` into the project ("Sonic Wave" -> `levels/sonic-wave.jpg`).
+If nothing is found, type the ID by hand under ✎; the reveal also works without a picture. "Reveal level" plays it (8 seconds).
 
 Timer: 15 minutes per level, start and pause it with the button or the key P.
-The round stops as soon as somebody beats the level (button "Beaten ✓", a second click takes it back) or when the time
-is up. Then check the best % of the others and press "End & score round".
+The round stops as soon as somebody beats the level (button "Beaten", a second click takes it back) or when the time
+is up. Then check the best % of the others and press "End round".
 "Time's up" (6 s), the round result and, after the last round, the match result (7 s each) play full screen on their own. The
 winner gets the crown, the other team shrinks into the dark. The score at the top counts up when the result has gone.
 
@@ -111,7 +119,7 @@ Browser source (1920×1080): `https://bgdl-standings.pages.dev/players`
 
 ## Starting Soon scene in OBS
 Browser source (1920×1080): `https://bgdl-standings.pages.dev/starting`
-- The start time is set in the control panel (box STREAM START): type a time like 19:30 and press Enter, or use "In 10 min".
+- The start time is set in the control panel (Setup): type a time like 19:30 and press Enter, or use "In 10 min".
   Starting Soon and Casters follow right away. Without a start time they show "Starting soon" instead of a countdown.
 - Without the control panel: `?until=19:30` or `?minutes=10` in the address. A time from the control panel always wins.
 - The heading (e.g. Gold League / Matchday 3) and the table positions come from the sheet;
