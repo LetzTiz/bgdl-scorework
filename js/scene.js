@@ -12,6 +12,19 @@ const COUNTDOWN_KEY = 'gdleague-countdown';         // target from the address o
 const LEAGUE = (typeof CONFIG !== 'undefined' && CONFIG.league) || 'Beans GD League';
 const IN_PREVIEW_SAFE = () => typeof IN_PREVIEW !== 'undefined' ? IN_PREVIEW : /claude\.ai$|claudeusercontent|anthropic/.test(location.hostname);
 
+/* ---------- connection to the control panel ---------- */
+// Shows the panel that this scene is open, and reloads the scene when the panel asks for it
+const SCENE = (location.pathname.split('/').pop() || '').replace('.html', '');
+const born = Date.now();
+function sign() {
+  try {
+    localStorage.setItem('gdleague-on-' + SCENE, String(Date.now()));
+    if (+localStorage.getItem('gdleague-reload') > born) location.reload();
+  } catch (e) { /* no storage: the scene works from its address options */ }
+}
+sign(); setInterval(sign, 2000);
+addEventListener('pagehide', () => { try { localStorage.removeItem('gdleague-on-' + SCENE); } catch (e) {} });
+
 /* ---------- scale the 1920×1080 stage to the window ---------- */
 function fit() {
   const s = Math.min(innerWidth / 1920, innerHeight / 1080);
