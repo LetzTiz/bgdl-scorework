@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beans GD League – Live chat</title>
+<!--
+  YouTube live chat for OBS (Browser source, 584×210, on top of the chat frame in "Starting Soon")
+
+  The link of the stream comes from the control panel (Setup > Live chat). This page only opens the chat of
+  that stream. In the source: switch on "Shutdown source when not visible", so it opens again every time the
+  scene is shown, and paste obs/youtube-chat.css into "Custom CSS".
+-->
+<style>html,body{margin:0;background:transparent;color:#888;font:16px system-ui,sans-serif}</style>
+</head>
+<body>
+<script>
+const CHAT_KEY = 'gdleague-chat';                    // {id, at}, written by the control panel
+const DAY = 24 * 3600000;
+
+// The link from the last stream doesn't count any more after a day
+function videoId() {
+  try { const c = JSON.parse(localStorage.getItem(CHAT_KEY)); return c && Date.now() - c.at < DAY ? c.id : ''; } catch (e) { return ''; }
+}
+function open() {
+  const id = videoId();
+  if (!id) return false;
+  location.replace('https://www.youtube.com/live_chat?is_popout=1&v=' + encodeURIComponent(id));
+  return true;
+}
+if (!open()) {
+  const wait = setInterval(() => { if (open()) clearInterval(wait); }, 1000);      // no link yet: stay empty and look again
+  if (!window.obsstudio) document.body.textContent = 'Paste the YouTube link into the control panel (Setup).';
+}
+</script>
+</body>
+</html>

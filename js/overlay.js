@@ -613,6 +613,9 @@ function buildControl(){
         <button data-a="startIn" data-d="5">In 5 min</button><button data-a="startIn" data-d="10">In 10 min</button>
         <button data-a="startAdd" data-d="-1" title="1 minute earlier">−1</button><button data-a="startAdd" data-d="1" title="1 minute later">+1</button><button class="ic" data-a="startClear" title="No start time">✕</button></div>
 
+      <h3>Live chat</h3>
+      <div class="line"><input id="ytLink" placeholder="YouTube link of the stream" autocomplete="off"><button class="ic" data-a="chatClear" title="No live chat">✕</button></div>
+
       <h3>Teams</h3>
       ${['A','B'].map((t,k)=>`
       <div class="team" data-side="${t}">
@@ -671,9 +674,11 @@ function buildControl(){
     else if(a==='startIn') setStart(Date.now()+b.dataset.d*60000);
     else if(a==='startAdd') setStart(startTime()+b.dataset.d*60000);
     else if(a==='startClear') setStart(0);
+    else if(a==='chatClear'){ app.querySelector('#ytLink').value=''; typedChat(); }
     else if(act[a]) act[a]();
   });
   const st=app.querySelector('#stTime'); st.addEventListener('keydown',e=>{ if(e.key==='Enter') st.blur(); }); st.addEventListener('change',typedStart); st.addEventListener('input',()=>st.classList.remove('bad'));
+  const yt=app.querySelector('#ytLink'); yt.addEventListener('keydown',e=>{ if(e.key==='Enter') yt.blur(); }); yt.addEventListener('change',typedChat); yt.addEventListener('input',()=>yt.classList.remove('bad')); showChat();
   showStart(); setInterval(showStart,250);
   app.querySelector('#cGo').onclick=()=>{ const x=app.querySelector('#cX').value.trim(); if(!x) return;
     act.custom(app.querySelector('#cT').value.trim()||'ANNOUNCEMENT', x); };
@@ -741,6 +746,23 @@ function showStart(){
   if(el!==document.activeElement && !el.classList.contains('bad')) el.value=t?`${p(d.getHours())}:${p(d.getMinutes())}`:'';
   document.querySelector('#stInfo').textContent = !t ? '' : s<=0 ? 'Starting now' : `in ${s>=3600?Math.floor(s/3600)+':'+p(Math.floor(s/60)%60):Math.floor(s/60)}:${p(s%60)}`;
   document.querySelectorAll('[data-a=startIn]').forEach(x=>x.hidden=!!t); document.querySelectorAll('[data-a=startAdd],[data-a=startClear]').forEach(x=>x.hidden=!t);
+}
+
+/* ---------- YouTube live chat ----------
+   Only the video ID is saved; chat.html opens the chat of that stream. A link older than a day is from the last stream. */
+const CHAT_KEY='gdleague-chat';
+// youtube.com/watch?v=…, youtu.be/…, youtube.com/live/…, studio.youtube.com/video/…/livestreaming, or just the ID
+const videoId = v => (/(?:[?&]v=|youtu\.be\/|\/(?:live|video|embed|shorts)\/)([\w-]{11})(?![\w-])/.exec(v) || /^([\w-]{11})$/.exec(v) || [])[1] || '';
+function typedChat(){
+  const el=document.querySelector('#ytLink'), v=el.value.trim(), id=videoId(v);
+  if(v && !id) return el.classList.add('bad');
+  el.classList.remove('bad');
+  try{ id ? localStorage.setItem(CHAT_KEY,JSON.stringify({id,at:Date.now()})) : localStorage.removeItem(CHAT_KEY); }catch(e){}
+  showChat();
+}
+function showChat(){
+  let id=''; try{ const c=JSON.parse(localStorage.getItem(CHAT_KEY)); if(c && Date.now()-c.at<24*HOUR) id=c.id; }catch(e){}
+  document.querySelector('#ytLink').value = id ? 'youtube.com/watch?v='+id : '';
 }
 
 /* ---------- level data and picture ----------
