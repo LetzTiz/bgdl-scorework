@@ -1004,4 +1004,5 @@ if(MODE==='overlay'){
 window.GDL = { act, get state(){ return S; }, save, timeLeft };   // for scripts that drive the overlay from outside
 render();
 tick();
+document.documentElement.dataset.ready='1';        // the panel is there: overlay.html shows no loading or error text any more
 document.fonts && document.fonts.ready.then(()=>render());

@@ -4,13 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Beans GD League – Match overlay</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+  // Only the control panel (#control): dark from the first moment, never an empty white page. The match scene shows none of this.
+  if (location.hash === '#control') document.documentElement.style.background = '#070910';
+</script>
 <link rel="stylesheet" href="css/overlay.css">
 <link rel="stylesheet" href="css/match.css">
 </head>
 <body>
 <div id="app"></div>
+<script>
+  // Until the panel is there it says "Loading", and if something goes wrong it says what (js/overlay.js replaces it)
+  if (location.hash === '#control') (function () {
+    var app = document.getElementById('app'), waiting = function () { return !document.documentElement.dataset.ready; };
+    app.innerHTML = '<div class="boot">Loading the control panel …</div>';
+    var first = null;                                  // the first error is the cause, later ones only follow from it
+    function show(title, detail, keep) {
+      if (!waiting()) return;
+      if (first) { title = first[0]; detail = first[1]; } else if (!keep) first = [title, detail];
+      app.innerHTML = '<div class="boot"><b></b>Refresh first. If it comes back, reset the saved data (teams, score and start time are then empty).<code></code><button id="bootReload">Refresh</button><button id="bootReset">Reset saved data</button></div>';
+      app.querySelector('b').textContent = title; app.querySelector('code').textContent = detail;
+      app.querySelector('#bootReload').onclick = function () { location.reload(); };
+      app.querySelector('#bootReset').onclick = function () {
+        try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('gdleague-') === 0) localStorage.removeItem(k); }); } catch (e) {}
+        location.reload();
+      };
+    }
+    addEventListener('error', function (e) {
+      var t = e.target;
+      if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) show('A file of the panel could not be loaded', t.src || t.href);
+      else if (e.message) show('The control panel could not start', e.message + '\n' + (e.filename || '').split('/').pop() + ':' + e.lineno);
+    }, true);
+    setTimeout(function () { show('The control panel is taking too long to load', 'No answer for 10 seconds. Is the internet connection working?', true); }, 10000);
+  })();
+</script>
 
 <script src="config.js"></script>
 <script src="js/sheet.js"></script>

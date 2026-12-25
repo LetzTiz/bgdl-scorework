@@ -1,6 +1,12 @@
 /* ==========================================================================
    GD League overlay – control panel (the picture on stream is in match.css)
    ========================================================================== */
+/* The fonts are part of the project (no Google Fonts): if an outside server doesn't answer, the whole page stays white */
+@font-face{font-family:'Chakra Petch';font-weight:700;font-display:swap;src:url(../fonts/chakra-petch-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-weight:500;font-display:swap;src:url(../fonts/inter-latin-ext-500-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Inter';font-weight:500;font-display:swap;src:url(../fonts/inter-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url(../fonts/inter-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Inter';font-weight:600;font-display:swap;src:url(../fonts/inter-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{
   --bg:#0a0d18; --panel:#111628; --panel2:#171d33; --line:#262e4d; --txt:#eef1ff; --mut:#8c95b8;
   --a:#9b4dff; --b:#ffb020; --gold:#ffd54a; --silver:#c9d1e8; --bronze:#d98a4e; --red:#ff4d6d; --green:#3ee08f;
@@ -64,3 +70,6 @@ kbd{background:#1d2440;border:1px solid #2d375e;border-radius:4px;padding:0 5px;
 .ctl .clock{font-variant-numeric:tabular-nums}
 .ctl .clock i{font-style:normal}
 .lvimg{width:112px;height:63px;border-radius:6px;background:#0a0d18 center/cover no-repeat;border:1px solid #2a3258;flex-shrink:0}
+
+/* shown until the panel is there (overlay.html) */
+.boot{padding:24px 18px;font:500 13px/1.6 var(--ui);color:var(--mut)} .boot b{display:block;font-size:15px;color:var(--txt);margin-bottom:6px} .boot code{display:block;margin:10px 0;color:#ff9db0;white-space:pre-wrap;word-break:break-word} .boot button{margin:8px 8px 0 0}
