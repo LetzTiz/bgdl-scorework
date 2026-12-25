@@ -97,8 +97,8 @@ Install it once: download the file, keep it in a fixed place, then OBS > Tools >
 "Refresh all now".
 
 Level reveal: type the level name or the level ID in the control panel. Extreme demons come from the AREDL API with their place,
-every other level from GDHistory (history.geometrydash.eu) through `functions/find-level.js`. If several levels have the same name, the
-most downloaded rated demon wins; the others are in the list under the field, or type the ID. The picture comes from
+every other level from GDHistory (history.geometrydash.eu) through `functions/find-level.js`. If several levels have the same name,
+the one on AREDL wins, then the most downloaded rated demon; buttons under the field switch to the others. The picture comes from
 Level Thumbnails (levelthumbs.prevter.me) or, if there is none, from the verification video. The panel shows the picture that was found. Own pictures: paste a link under ✎, or put `levels/<name>.jpg` into the project ("Sonic Wave" -> `levels/sonic-wave.jpg`).
 If nothing is found, type the ID by hand under ✎; the reveal also works without a picture. "Reveal level" plays it (8 seconds).
 

@@ -112,6 +112,8 @@ html.mode-control,body.mode-control{background:#070910;overflow-y:auto;height:au
 .ctl .logobtn{width:34px;height:34px;border-radius:6px;background:#0f1426 center/contain no-repeat;cursor:pointer;flex:none}
 .ctl .lvimg{width:104px;height:59px;border-radius:6px;background:#0f1426 center/cover no-repeat;flex:none}
 .ctl #lvInfo{min-height:18px;margin-top:3px}
+.ctl #lvTwins{display:flex;flex-wrap:wrap;gap:5px}
+.ctl #lvTwins button{height:26px;padding:0 9px;font-size:12px;margin-top:5px}
 .ctl .scenes{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:22px;padding-top:12px;border-top:1px solid var(--line)}
 .ctl .scenes button{margin-left:auto}
 .ctl .pill{font:500 12px var(--ui);color:var(--mut);display:flex;align-items:center;gap:6px;cursor:default}

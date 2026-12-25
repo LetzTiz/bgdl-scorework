@@ -625,7 +625,7 @@ function buildControl(){
       <p class="warn" id="sheetStatus" hidden></p>
 
       <h3>Level</h3>
-      <div class="line"><div class="lvimg" id="lvImg"></div><div class="grow"><input data-k="level.name" placeholder="Level name or ID" list="levels" autocomplete="off"><datalist id="levels"></datalist><p id="lvInfo"></p></div><button class="ic" data-edit title="Fill in by hand">✎</button></div>
+      <div class="line"><div class="lvimg" id="lvImg"></div><div class="grow"><input data-k="level.name" placeholder="Level name or ID" list="levels" autocomplete="off"><datalist id="levels"></datalist><p id="lvInfo"></p><div id="lvTwins"></div></div><button class="ic" data-edit title="Fill in by hand">✎</button></div>
       <div class="line more" hidden><input data-k="level.creator" placeholder="Creator" style="flex:2"><input data-k="level.aredl" placeholder="AREDL #"><input data-k="level.id" placeholder="Level ID"><input data-k="level.pic" placeholder="Picture link" style="flex-basis:100%"></div>
 
       <details><summary>More</summary>
@@ -671,6 +671,7 @@ function buildControl(){
     else if(a==='startIn') setStart(Date.now()+b.dataset.d*60000);
     else if(a==='startAdd') setStart(startTime()+b.dataset.d*60000);
     else if(a==='startClear') setStart(0);
+    else if(a==='twin'){ S.level.id=b.dataset.id; S.level.hand={}; findLevel(false); }
     else if(act[a]) act[a]();
   });
   const st=app.querySelector('#stTime'); st.addEventListener('keydown',e=>{ if(e.key==='Enter') st.blur(); }); st.addEventListener('change',typedStart); st.addEventListener('input',()=>st.classList.remove('bad'));
@@ -719,7 +720,7 @@ function buildControl(){
   let wait; app.querySelectorAll('[data-k="level.name"],[data-k="level.id"],[data-k="level.pic"]').forEach(el=>el.addEventListener('input',()=>{ clearTimeout(wait); wait=setTimeout(()=>findLevel(el.dataset.k==='level.name'),600); }));
   ['id','aredl','creator'].forEach(f=>app.querySelector(`[data-k="level.${f}"]`).addEventListener('input',()=>{ S.level.hand={...S.level.hand,[f]:norm(S.level.name)}; }));
   levelList();
-  if(S.level.name && !S.level.img) findLevel(true);
+  if(S.level.name && !S.level.img) findLevel(!S.level.id);
 }
 
 /* ---------- stream start ----------
@@ -771,22 +772,27 @@ async function aredlFind(name, id){
 }
 // The demons in the game itself: many copies on the servers have the same name
 const OFFICIAL = [['14','Clubstep'],['18','Theory of Everything 2'],['20','Deadlocked']].map(([id,name])=>({id,name,creator:'RobTop',diff:'Demon',src:'official level'}));
-let similar=[];                                     // last search result, offered in the list under the level name
+const levelSearch = async q => { try{ const l=(await getJSON('find-level?q='+encodeURIComponent(q),16000)).levels; return Array.isArray(l)?l:null; }catch(e){ return null; } };
+let similar=[], twins=[];                            // last search result (for the list under the name), rated levels with the same name (buttons)
 async function levelData(name, id){                 // null: no such level, undefined: the search can't be reached
   const hit=OFFICIAL.find(l=>name&&norm(l.name)===norm(name)) || await aredlFind(name,id);
   if(hit) return hit;
-  const job=levelJob; let list; try{ list=(await getJSON('find-level?q='+encodeURIComponent(id||name),16000)).levels; }catch(e){}
-  if(!Array.isArray(list)) return undefined;
+  const job=levelJob, list=await levelSearch(id||name); if(!list) return undefined;
   if(job===levelJob){ similar=list; levelList(); }
   const l=list.find(l=>id ? l.id===id : norm(l.name)===norm(name));
   return l ? {...l,src:'GDHistory'} : null;
 }
-// Names from AREDL and from the last search. If a name exists more than once, the others are offered with their ID.
-async function levelList(){
-  const list=await aredlList(), names=new Set(list.map(x=>norm(x.name))), ids=new Set(list.map(x=>String(x.id)));
-  const more=similar.filter(l=>!ids.has(l.id)).map(l=>{
-    const by=[l.creator&&`by ${l.creator}`,l.diff||'unrated'].filter(Boolean).join(' · '), first=!names.has(norm(l.name)); names.add(norm(l.name));
-    return first ? `<option value="${esc(l.name)}" label="${esc(by)}">` : `<option value="${esc(l.id)}" label="${esc(l.name+' '+by)}">`; });
+// Several levels can have the same name (e.g. "Nine Circles" and its remake on AREDL): offer the others as buttons
+async function findTwins(name){
+  const job=levelJob, [list,aredl]=await Promise.all([levelSearch(name),aredlList()]);
+  if(job!==levelJob || !list) return;
+  const same=l=>norm(l.name)===norm(name), top=aredl.filter(same).map(x=>({id:String(x.id),name,place:x.place,diff:'Extreme Demon',creator:list.find(l=>l.id===String(x.id))?.creator}));
+  twins=[...top,...list.filter(l=>l.diff && same(l) && !top.some(x=>x.id===l.id))];
+  syncControl();
+}
+async function levelList(){                          // names from the last search and from AREDL
+  const list=await aredlList(), seen=new Set(list.map(x=>norm(x.name)));
+  const more=similar.filter(l=>!seen.has(norm(l.name))&&seen.add(norm(l.name))).map(l=>`<option value="${esc(l.name)}" label="${esc([l.creator&&`by ${l.creator}`,l.diff||'unrated'].filter(Boolean).join(' · '))}">`);
   const el=document.querySelector('#levels'); if(el) el.innerHTML=more.join('')+list.map(x=>`<option value="${esc(x.name)}">`).join('');
 }
 const loads = (src, minWidth) => new Promise(ok=>{ const i=new Image(); i.onload=()=>ok(i.naturalWidth>=minWidth); i.onerror=()=>ok(false); i.src=src; });
@@ -809,9 +815,10 @@ async function findLevel(byName){
   if(!byName && hit && !M.name) M.name=hit.name;
   if(byId && hit) M.name=document.querySelector('[data-k="level.name"]').value=hit.name;
   // values typed in by hand for this level stay, everything else belongs to an earlier level
-  for(const f of ['id','aredl','creator']) if(!(M[f] && M.hand?.[f]===norm(M.name)) && (byName||f!=='id')) M[f]=found[f];
+  for(const f of ['id','aredl','creator']) if(!(M[f] && M.hand?.[f]===norm(M.name)) && (byName || f!=='id'&&hit!==undefined)) M[f]=found[f];
   if(byId && !hit) M.id=name;
   M.video=hit?.video||''; M.diff=hit?.diff||'';
+  if(hit) findTwins(hit.name);
   const pic=await levelPicture(M);
   if(job!==levelJob) return;
   S.level.img=pic?pic.src:'';
@@ -947,6 +954,8 @@ function syncControl(){
   const rv=$('#bReveal'); rv.textContent=L.revealed?'Hide level':'Reveal level'; rv.disabled=!L.name&&!L.revealed; rv.title=L.name||'Enter the level under Setup first';
   $('#lvImg').style.backgroundImage=L.img?`url("${L.img}")`:'';
   const li=$('#lvInfo'); li.textContent = levelInfo.short || [L.creator&&`by ${L.creator}`,L.diff,L.aredl&&`#${String(L.aredl).replace('#','')}`,L.name&&!L.img&&'no picture'].filter(Boolean).join(' · '); li.title=levelInfo.long||'';
+  const tw=twins.filter(l=>norm(l.name)===norm(L.name) && l.id!==String(L.id)).slice(0,4).map(l=>`<button data-a="twin" data-id="${esc(l.id)}">${esc([l.creator&&`by ${l.creator}`,l.place?`#${l.place}`:l.diff].filter(Boolean).join(' · '))}</button>`).join('');
+  const tb2=$('#lvTwins'); if(tb2.innerHTML!==tw) tb2.innerHTML=tw;
   $('#bBoard').classList.toggle('on',S.board); ['race','standings','matchday'].forEach(v=>$('#sv-'+v).classList.toggle('on',S.side===v));
   $('#liveT').checked=S.liveInTable;
   // only says something when something is wrong
