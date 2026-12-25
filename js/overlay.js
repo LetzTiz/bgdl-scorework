@@ -38,7 +38,7 @@ const DEFAULT = {
 };
 
 /* ---------- state + sync ---------- */
-const SCENES = [['starting','Starting Soon'],['casters','Casters'],['players','Players'],['match','Match']];
+const SCENES = [['starting','Starting'],['casters','Casters'],['players','Players'],['match','Match']];
 let S = load();
 let seen = S.events.length ? S.events[S.events.length-1].id : 0;
 function load(){
@@ -251,12 +251,11 @@ const fitSize = (text, max, width) => Math.min(max, Math.floor(width/(Math.max(1
 
 const scoreHeld = () => S.score && Date.now()<S.score.until;
 const shownScore = t => scoreHeld() ? S.score[t] : total(t);
-function stageHTML(preview){
+function stageHTML(){
   const A=S.teams.A, B=S.teams.B, L={...S.level, revealed:S.level.revealed && Date.now()-(S.level.at||0)>800};
   const rk = ranking(), live = roundPts(rk), cm = thisMatch();
   const frames = S.players.map((p,i)=>{ const me=rk.find(x=>x.i===i); return `
     <div class="frame p${i} ${p.team==='A'?'left':'right'} ${p.done?'won':''}" style="${teamVars(p.team)}">
-      ${preview?'<div class="fill">Game capture</div>':''}
       <div class="border"></div>
       <div class="lane">
         <div class="place">${ord(me.rank)}</div>
@@ -275,7 +274,7 @@ function stageHTML(preview){
   const aredl=String(L.aredl).trim().replace('#','');
   const score=(t,id)=>`<span id="${id}">${shownScore(t)}</span>`;
   return `
-  <div class="stage pic ${preview?'preview':''}" style="--a:${A.color};--b:${B.color}">
+  <div class="stage pic" style="--a:${A.color};--b:${B.color}">
     ${frames}
     ${sideHTML(bars)}
   </div>
@@ -330,9 +329,8 @@ function playEvents(root){
     setTimeout(()=>showEvent(ev), wait);
   }
 }
-const fxLayer = () => document.querySelector(MODE==='overlay' ? '#app .fx' : '.prev .fx');
 function showEvent(ev){
-  const fx = fxLayer(); if(!fx) return;
+  const fx = document.querySelector('#app .fx'); if(!fx) return;
   if(ev.kind==='undo'){ fx.parentNode.querySelectorAll('.win,.reveal').forEach(o=>o.remove()); return; }
   if(FULL[ev.kind]){ setTimeout(()=>fx.querySelectorAll('.win,.drop').forEach(o=>o.remove()), 600); return FULL[ev.kind](ev, fx.parentNode.querySelector('.fx2')); }
   const el = document.createElement('div'); let dur = 4200;
@@ -433,7 +431,7 @@ function showResult(ev, layer){
 }
 function push(ev){ ev.id = (S.events.length ? S.events[S.events.length-1].id : 0) + 1; ev.t = Date.now(); S.events.push(ev); }
 function flashDead(i){
-  const fx=fxLayer(); if(!fx) return;
+  const fx=document.querySelector('#app .fx'); if(!fx) return;
   const el=document.createElement('div'), [x,y]=FRAMES[i];
   el.className='flash'; el.style.cssText=`left:${x}px;top:${y}px`;
   fx.prepend(el); setTimeout(()=>el.remove(),750);
@@ -522,14 +520,13 @@ const act = {
 
 /* ---------- render ---------- */
 function render(){
-  if(MODE==='overlay') patchStage(document.getElementById('app'), false);
+  if(MODE==='overlay') patchStage(document.getElementById('app'));
   else {
     if(!document.querySelector('.ctl')) buildControl();
-    patchStage(document.querySelector('.prev'), true);
     syncControl();
   }
 }
-function patchStage(root, preview){
+function patchStage(root){
   const oldA = root.querySelector('#sa')?.textContent, oldB = root.querySelector('#sb')?.textContent;
   const ANIM='.track i,.track u';
   const old=[...root.querySelectorAll(ANIM)].map(e=>e.getAttribute('style'));
@@ -541,7 +538,7 @@ function patchStage(root, preview){
   if(!root.querySelector('.fx')) root.insertAdjacentHTML('beforeend','<div class="stage fx"></div><div class="stage fx2"></div>');
   const fx=root.querySelector('.fx'), tpl=document.createElement('template');
   root.querySelectorAll('.pic,.hud').forEach(e=>e.remove());
-  tpl.innerHTML=stageHTML(preview);
+  tpl.innerHTML=stageHTML();
   fx.before(tpl.content.querySelector('.pic')); fx.after(tpl.content.querySelector('.hud'));
   if(S.level.img && root.levelImg!==S.level.img){ root.levelImg=S.level.img; new Image().src=S.level.img; }     // load it before it is needed
   const now=[...root.querySelectorAll(ANIM)];
@@ -558,119 +555,96 @@ function patchStage(root, preview){
   if(bd && S.board && !wasBoard){ bd.classList.remove('on'); void bd.offsetWidth; requestAnimationFrame(()=>bd.classList.add('on')); }
   if(oldA!==undefined && oldA!==String(shownScore('A'))) root.querySelector('#sa').classList.add('bump');
   if(oldB!==undefined && oldB!==String(shownScore('B'))) root.querySelector('#sb').classList.add('bump');
-  if(MODE==='overlay') fitOverlay(root); else fitPreview();
+  fitOverlay(root);
   playEvents(root);
 }
 function fitOverlay(root){
   const s=Math.min(innerWidth/1920, innerHeight/1080);
   root.querySelectorAll('.stage,.backdrop').forEach(e=>e.style.transform = s===1?'':`scale(${s})`);
 }
-function fitPreview(){
-  const pv=document.querySelector('.prev'); if(!pv) return;
-  pv.querySelectorAll('.stage,.backdrop').forEach(e=>e.style.transform=`scale(${pv.clientWidth/1920})`);
-}
-addEventListener('resize', ()=> MODE==='overlay'? fitOverlay(document.getElementById('app')) : fitPreview());
+if(MODE==='overlay') addEventListener('resize', ()=>fitOverlay(document.getElementById('app')));
 
 /* ---------- control panel ---------- */
 function buildControl(){
   const app=document.getElementById('app');
+  const num=(k,label,min,max)=>`<label class="opt"><span>${label}</span><input type="number" min="${min}" max="${max}" data-k="${k}"></label>`;
+  const player=i=>`
+        <div class="pl" data-pl="${i}">
+          <div class="line">
+            <label class="avbtn" data-av="${i}" title="Upload a picture"><input class="logoin" type="file" accept="image/*" data-avin="${i}"></label>
+            <span class="pick"><select data-player="${i}" title="Player"></select><input placeholder="Player name" hidden></span>
+            <button class="ic" data-edit title="Country, hardest, picture">✎</button>
+          </div>
+          <div class="line more" hidden><input data-pk="country" data-i="${i}" placeholder="Country"><input data-pk="hardest" data-i="${i}" placeholder="Hardest"><button class="ic" data-a="avdel" data-i="${i}" title="Remove the picture">✕</button></div>
+        </div>`;
   app.innerHTML = `
   <div class="ctl">
-    <h1>GD LEAGUE · CONTROL<small>Level race format · changes show up in the overlay instantly</small></h1>
-    <div class="col">
-      <div class="box"><h3>SCENES <span class="mini">open right now</span></h3>
-        <div class="row" id="scenes">${SCENES.map(([k,n])=>`<span class="pill" data-scene="${k}">${n}</span>`).join('')}<button data-a="reloadScenes" style="margin-left:auto">Reload scenes</button></div>
-        <div class="ptsinfo" id="sceneHelp"></div>
+    <nav><button data-pane="live">Live</button><button data-pane="setup">Setup</button></nav>
+
+    <section class="live">
+      <div class="score"><i data-mark="A"></i><b id="cA"></b><strong class="clock"></strong><b id="cB"></b><i data-mark="B"></i></div>
+      <p id="status"></p>
+      <div class="line"><button class="pri grow" data-a="timer" id="bTimer" title="Key P"></button><button data-a="tadd" data-d="-10" title="10 seconds less">−10</button><button data-a="tadd" data-d="10" title="10 seconds more">+10</button><button data-a="timerReset">Reset</button></div>
+
+      <div class="group race">
+        <div class="lp heads"><span></span><span>Best</span><span>Died at</span><span></span></div>
+        ${S.players.map((p,i)=>`
+        <div class="lp" data-lp="${i}"><span class="nm"></span>
+          <input class="flat" type="number" min="0" max="100" data-pk="best" data-i="${i}" title="Best %, click to correct it">
+          <input id="pc${i}" type="number" min="0" max="99" placeholder="%" title="Type the % and press Enter (key ${i+1} jumps here)">
+          <button class="gold" data-a="complete" data-i="${i}"></button></div>`).join('')}
       </div>
 
-      <div class="box"><h3>STREAM START <span class="mini">Starting Soon &amp; Casters</span></h3>
-        <div class="row"><input id="stTime" placeholder="HH:MM" maxlength="5" autocomplete="off" style="width:78px"><button class="pri" data-a="startSet">Set</button>
-          <button data-a="startIn" data-d="5">In 5 min</button><button data-a="startIn" data-d="10">In 10 min</button></div>
-        <div class="row"><button data-a="startAdd" data-d="-1">−1 min</button><button data-a="startAdd" data-d="1">+1 min</button><button data-a="startClear">Clear</button></div>
-        <div class="status" id="stInfo" style="margin:10px 0 0"></div>
-      </div>
+      <div class="group line"><button id="bReveal" class="grow" data-a="reveal"></button>
+        <button class="pri grow" data-a="endRound" id="bEnd">End round</button><button class="pri grow" data-a="nextRound" id="bNext">Next round</button><button class="pri grow" data-a="resetMatch" data-ask id="bNew">New match</button></div>
 
-      <div class="box"><h3>MATCH</h3>
-        <div class="row"><input data-k="league" placeholder="League name" style="flex:1"></div>
-        <div class="row"><span class="mini">Rounds</span><input type="number" min="1" max="5" data-k="rounds" style="width:60px">
-          <span class="mini" style="margin-left:auto">Minutes per level</span><input type="number" min="1" max="60" data-k="minutes" style="width:64px"></div>
-        <div class="ptsinfo">Places 1/2/3/4 = 5/3/2/0 points. The round stops when the first player beats the level or the time is up; the others are ranked by best %. Tie: whoever got there first.</div>
-      </div>
+      <div class="line four"><button data-a="sv" data-v="standings" id="sv-standings" title="Key T">Standings</button><button data-a="sv" data-v="matchday" id="sv-matchday" title="Key M">Match day</button><button data-a="sv" data-v="race" id="sv-race" title="Key R">Race</button><button id="bBoard" data-a="board" title="Key S">Stats</button></div>
 
-      <div class="box"><h3>TIMER</h3>
-        <div class="scorectl" style="margin-top:0"><b class="clock" style="width:auto;font-size:44px"></b></div>
-        <div class="row" style="justify-content:center;margin-top:10px"><button class="pri" data-a="timer" id="bTimer"></button><button data-a="timerReset">Reset</button>
-          <button data-a="tadd" data-d="-10">−10 s</button><button data-a="tadd" data-d="10">+10 s</button><button data-a="tadd" data-d="-60">−1 min</button><button data-a="tadd" data-d="60">+1 min</button></div>
-      </div>
+      <details><summary>More</summary>
+        ${['A','B'].map(t=>`<div class="opt"><span data-tname="${t}"></span><button class="ic" data-a="adj" data-t="${t}" data-d="-1">−</button><button class="ic" data-a="adj" data-t="${t}" data-d="1">+</button></div>`).join('')}
+        <div class="line"><input id="cT" placeholder="Title" style="flex:1"><input id="cX" placeholder="Message" style="flex:1.6"><button id="cGo">Show</button></div>
+        <div class="line"><button class="grow" data-a="resetRound" data-ask>Restart round</button><button class="grow red" data-a="resetMatch" data-ask>New match</button></div>
+      </details>
+    </section>
 
-      <div class="box"><h3>LEVEL <span class="mini">shows “???” until revealed</span></h3>
-        <div class="row"><input data-k="level.name" placeholder="Level" list="levels" style="flex:1.3"><datalist id="levels"></datalist><input data-k="level.creator" placeholder="Creator" style="flex:1"></div>
-        <div class="row"><span class="mini">GD level ID</span><input data-k="level.id" placeholder="e.g. 10565740" style="width:110px"><span class="mini">AREDL #</span><input data-k="level.aredl" placeholder="e.g. 120" style="width:70px"></div>
-        <div class="row"><input data-k="level.pic" placeholder="Own picture link (optional)" style="flex:1"></div>
-        <div class="row"><div class="lvimg" id="lvImg"></div><span class="mini" id="lvInfo" style="flex:1"></span>
-          <button id="bReveal" class="gold" data-a="reveal"></button></div>
-      </div>
+    <section class="setup">
+      <h3>Start time</h3>
+      <div class="line"><input id="stTime" placeholder="HH:MM" maxlength="5" autocomplete="off"><span id="stInfo"></span>
+        <button data-a="startIn" data-d="5">In 5 min</button><button data-a="startIn" data-d="10">In 10 min</button>
+        <button data-a="startAdd" data-d="-1" title="1 minute earlier">−1</button><button data-a="startAdd" data-d="1" title="1 minute later">+1</button><button class="ic" data-a="startClear" title="No start time">✕</button></div>
 
-      <div class="box"><h3>TEAMS & SCORE</h3>
-        ${['A','B'].map(t=>`
-        <div class="teamrow">
-          <input type="color" data-k="teams.${t}.color">
-          <input data-k="teams.${t}.tag" placeholder="TAG">
+      <h3>Teams</h3>
+      ${['A','B'].map((t,k)=>`
+      <div class="team" data-side="${t}">
+        <div class="line">
+          <label class="logobtn" data-logo="${t}" title="Upload a logo"><input class="logoin" type="file" accept="image/*" data-logoin="${t}"></label>
           <span class="pick"><select data-team="${t}" title="Team"></select><input placeholder="Team name" hidden></span>
-          <label class="logobtn" data-logo="${t}" title="Upload logo"><input class="logoin" type="file" accept="image/*" data-logoin="${t}"></label>
-        </div>`).join('')}
-        <div class="scorectl">
-          <button data-a="adj" data-t="A" data-d="-1">−</button><b id="cA"></b><button data-a="adj" data-t="A" data-d="1">+</button>
-          <span class="mini" style="width:70px;text-align:center">correction</span>
-          <button data-a="adj" data-t="B" data-d="-1">−</button><b id="cB"></b><button data-a="adj" data-t="B" data-d="1">+</button>
-        </div>
-      </div>
+          <input type="color" data-k="teams.${t}.color" title="Colour">
+        </div>${player(k*2)}${player(k*2+1)}
+      </div>`).join('')}
+      <p class="warn" id="sheetStatus" hidden></p>
 
-      <div class="box"><h3>PLAYERS <span class="mini">type death % → Enter</span></h3>
-        <div id="pls"></div>
-        <div class="ptsinfo">The lists show the players from the Roster tab, country and hardest are filled in from there. Pictures: upload here or put players/name.png in the project.</div>
-      </div>
+      <h3>Level</h3>
+      <div class="line"><div class="lvimg" id="lvImg"></div><div class="grow"><input data-k="level.name" placeholder="Level name" list="levels"><datalist id="levels"></datalist><p id="lvInfo"></p></div><button class="ic" data-edit title="Fill in by hand">✎</button></div>
+      <div class="line more" hidden><input data-k="level.creator" placeholder="Creator" style="flex:2"><input data-k="level.aredl" placeholder="AREDL #"><input data-k="level.id" placeholder="Level ID"><input data-k="level.pic" placeholder="Picture link" style="flex-basis:100%"></div>
 
-      <div class="box"><h3>ROUND</h3>
-        <div class="status" id="status"></div>
-        <div class="row">
-          <button class="pri" data-a="endRound" id="bEnd">End & score round</button>
-          <button data-a="nextRound" id="bNext">Next round →</button>
-        </div>
-        <div class="row">
-          <button data-a="resetRound">Restart round</button>
-          <button class="red" data-a="resetMatch">Reset whole match</button>
-        </div>
-      </div>
-
-      <div class="box"><h3>SIDEBAR <span class="mini">slides in on the right and leaves again</span></h3>
-        <div class="row">
-          <button data-a="sv" data-v="standings" id="sv-standings">Standings <kbd>T</kbd></button>
-          <button data-a="sv" data-v="matchday" id="sv-matchday">Match day <kbd>M</kbd></button>
-          <button data-a="sv" data-v="race" id="sv-race">Level race <kbd>R</kbd></button>
-          <button data-a="sv" data-v="off" id="sv-off">Hide <kbd>H</kbd></button>
-        </div>
-        <div class="row"><span class="mini">Stays for</span><input type="number" min="0" max="600" data-k="sideSecs" style="width:64px"><span class="mini">seconds (0 = until hidden)</span></div>
-        <div class="row"><input data-k="sheetUrl" placeholder="League Google Sheet link" style="flex:1"><button data-a="sheet">Reload</button></div>
-        <div class="status" id="sheetStatus" style="margin:8px 0 0"></div>
-        <div class="row"><label class="mini" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="liveT"> Count this match live in the standings (after round 1)</label></div>
-      </div>
-
-      <div class="box"><h3>POP-UPS & BOARD</h3>
-        <div class="row"><button id="bBoard" data-a="board">Stats Board <kbd>S</kbd></button></div>
-        <div class="row"><input id="cT" placeholder="Small title (e.g. BREAKING)" style="flex:1"></div>
-        <div class="row"><input id="cX" placeholder="Big text" style="flex:1"><button class="gold" id="cGo">Show message</button></div>
-      </div>
-    </div>
-
-    <div class="prevwrap">
-      <div class="prev"></div>
-      <div class="hint">
-        <b style="color:var(--txt)">OBS:</b> Browser sources (1920×1080): ${[['Match','overlay','#overlay'],['Starting Soon','starting',''],['Players','players',''],['Casters','casters','']].map(([n,f,h])=>`${n} <code>${esc(pageUrl(f)+h)}</code>`).join(' · ')}.
-        This panel as a <i>Custom browser dock</i>: <code>${esc(pageUrl('overlay')+'#control')}</code>. Put the four gameplay sources <b>below</b> the match scene, each 896×504: left column x 64, right column x 960, upper row y 72, lower row y 576. Shortcuts: <kbd>P</kbd> timer · <kbd>S</kbd> stats board · <kbd>R</kbd>/<kbd>T</kbd>/<kbd>M</kbd>/<kbd>H</kbd> sidebar · <kbd>1</kbd>–<kbd>4</kbd> player % field.
-      </div>
-    </div>
+      <details><summary>More</summary>
+        <label class="opt"><span>League</span><input data-k="league"></label>
+        ${num('rounds','Rounds',1,5)}${num('minutes','Minutes per level',1,60)}${num('sideSecs','Sidebar seconds (0 = stays)',0,600)}
+        <div class="opt"><span>Team tags</span><input data-k="teams.A.tag" maxlength="5"><input data-k="teams.B.tag" maxlength="5"></div>
+        <label class="opt"><span>Count this match live in the standings</span><input type="checkbox" id="liveT"></label>
+        <div class="opt"><span>Google Sheet</span><input data-k="sheetUrl" style="flex:1"><button data-a="sheet">Reload</button></div>
+      </details>
+      <div class="scenes">${SCENES.map(([k,n])=>`<span class="pill" data-scene="${k}">${n}</span>`).join('')}<button data-a="reloadScenes" title="Reload all scenes, for example after an update">Reload</button></div>
+    </section>
   </div>`;
+  S.players.forEach((p,i)=>{ p.team=i<2?'A':'B'; });      // windows 1 and 2 belong to the left team, 3 and 4 to the right one
+
+  // tabs; on a wide window both are visible next to each other
+  const ctl=app.querySelector('.ctl'), pane=v=>{ ctl.dataset.pane=v; try{ localStorage.setItem('gdleague-pane',v); }catch(e){} };
+  let last='setup'; try{ last=localStorage.getItem('gdleague-pane')||last; }catch(e){}
+  pane(last); app.querySelectorAll('[data-pane]').forEach(b=>b.tagName==='BUTTON'&&b.addEventListener('click',()=>pane(b.dataset.pane)));
+  app.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>{ const m=b.parentElement.nextElementSibling; m.hidden=!m.hidden; b.classList.toggle('on',!m.hidden); }));
 
   app.querySelectorAll('[data-k]').forEach(el=>{
     el.addEventListener('input',()=>{
@@ -686,9 +660,10 @@ function buildControl(){
   app.addEventListener('click',e=>{
     const b=e.target.closest('[data-a]'); if(!b) return;
     const a=b.dataset.a, i=+b.dataset.i;
+    if('ask' in b.dataset && !b.classList.contains('sure')){        // these throw something away: the first click only asks
+      const t=b.textContent; b.classList.add('sure'); b.textContent='Sure?'; setTimeout(()=>{ b.classList.remove('sure'); b.textContent=t; },2500); return; }
     if(a==='adj') act.adj(b.dataset.t, +b.dataset.d);
     else if(a==='complete') act.complete(i);
-    else if(a==='death'){ const inp=app.querySelector('#pc'+i); if(inp.value!==''){ act.death(i, +inp.value); inp.value=''; } }
     else if(a==='avdel'){ remember('pic',S.players[i].name,null); S.players[i].avatar=''; save(); }
     else if(a==='reloadScenes') reloadScenes();
     else if(a==='tadd') act.timerAdd(+b.dataset.d);
@@ -696,10 +671,9 @@ function buildControl(){
     else if(a==='startIn') setStart(Date.now()+b.dataset.d*60000);
     else if(a==='startAdd') setStart(startTime()+b.dataset.d*60000);
     else if(a==='startClear') setStart(0);
-    else if(a==='startSet') typedStart();
     else if(act[a]) act[a]();
   });
-  app.querySelector('#stTime').addEventListener('keydown',e=>{ if(e.key==='Enter') typedStart(); });
+  const st=app.querySelector('#stTime'); st.addEventListener('keydown',e=>{ if(e.key==='Enter') st.blur(); }); st.addEventListener('change',typedStart); st.addEventListener('input',()=>st.classList.remove('bad'));
   showStart(); setInterval(showStart,250);
   app.querySelector('#cGo').onclick=()=>{ const x=app.querySelector('#cX').value.trim(); if(!x) return;
     act.custom(app.querySelector('#cT').value.trim()||'ANNOUNCEMENT', x); };
@@ -715,28 +689,10 @@ function buildControl(){
     if(e.key==='s'||e.key==='S') act.board();
     if(e.key==='p'||e.key==='P') act.timer();
     const sv={r:'race',t:'standings',m:'matchday',h:'off'}[e.key.toLowerCase()]; if(sv) act.side(sv);
-    if('1234'.includes(e.key)){ e.preventDefault(); app.querySelector('#pc'+(+e.key-1))?.focus(); }
+    if('1234'.includes(e.key)){ e.preventDefault(); pane('live'); app.querySelector('#pc'+(+e.key-1)).focus(); }
   });
 
-  const box=document.getElementById('pls');
-  box.innerHTML = S.players.map((p,i)=>`
-    <div class="pl" data-pl="${i}">
-      <div class="row">
-        <label class="avbtn" data-av="${i}" title="Upload profile picture"><input class="logoin" type="file" accept="image/*" data-avin="${i}"></label>
-        <span class="pick n"><select data-player="${i}" title="Player"></select><input placeholder="Player name" hidden></span>
-        <select data-pk="team" data-i="${i}"><option value="A"></option><option value="B"></option></select>
-        <button data-a="avdel" data-i="${i}" title="Remove profile picture">✕</button>
-      </div>
-      <div class="row">
-        <input id="pc${i}" type="number" min="0" max="99" placeholder="Death %">
-        <button data-a="death" data-i="${i}">✕ Died</button>
-        <button class="gold" data-a="complete" data-i="${i}">Beaten ✓</button>
-        <span class="mini" style="margin-left:auto">Best <input type="number" data-pk="best" data-i="${i}" style="width:54px"></span>
-      </div>
-      <div class="row"><input data-pk="country" data-i="${i}" placeholder="Country" style="flex:1"><input data-pk="hardest" data-i="${i}" placeholder="Hardest" style="flex:1.4"></div>
-      <div class="row"><span class="mini rkc"></span></div>
-    </div>`).join('');
-  box.querySelectorAll('[data-avin]').forEach(inp=>inp.addEventListener('change',()=>{
+  app.querySelectorAll('[data-avin]').forEach(inp=>inp.addEventListener('change',()=>{
     const f=inp.files[0]; if(!f) return; const i=+inp.dataset.avin;
     const img=new Image(); img.onload=()=>{
       // square crop from the center, 480px (shown large in the players scene)
@@ -745,14 +701,13 @@ function buildControl(){
       S.players[i].avatar=c.toDataURL('image/jpeg',0.85); remember('pic',S.players[i].name,S.players[i].avatar); save(); inp.value=''; };
     img.src=URL.createObjectURL(f);
   }));
-  box.querySelectorAll('[data-pk]').forEach(el=>{
+  app.querySelectorAll('[data-pk]').forEach(el=>{
     el.addEventListener('input',()=>{ const p=S.players[+el.dataset.i]; const k=el.dataset.pk;
       p[k] = k==='best' ? clamp(+el.value||0,0,100) : el.value;
       if(k==='best'){ p.bestT=elapsed(); p.bestAt=Date.now(); }
-      if(k==='team'){ clearPlayer(p); applySheet(); }
       save(); });
   });
-  box.querySelectorAll('input[id^=pc]').forEach(el=>el.addEventListener('keydown',e=>{
+  app.querySelectorAll('input[id^=pc]').forEach(el=>el.addEventListener('keydown',e=>{
     if(e.key==='Enter' && el.value!==''){ act.death(+el.id.slice(2), +el.value); el.value=''; }
   }));
   app.querySelector('#liveT').addEventListener('change',()=>act.liveTable());
@@ -771,25 +726,21 @@ function buildControl(){
    Saved on its own (not in the match), so "Reset whole match" keeps it. The scenes read it in js/scene.js. */
 const START_KEY='gdleague-start', HOUR=3600000;
 const startTime = () => { try{ const t=+localStorage.getItem(START_KEY); return t>Date.now()-6*HOUR ? t : 0; }catch(e){ return 0; } };   // one from the last stream doesn't count
-function setStart(t){
-  try{ t ? localStorage.setItem(START_KEY,String(t)) : localStorage.removeItem(START_KEY); }catch(e){}
-  document.querySelector('#stTime').value=''; document.querySelector('#stTime').style.borderColor=''; showStart();
-}
-// "19:30", "19.30", "1930" or "19" -> the next time it is 19:30 (if that was less than an hour ago: that one)
+function setStart(t){ try{ t ? localStorage.setItem(START_KEY,String(t)) : localStorage.removeItem(START_KEY); }catch(e){} showStart(); }
+// "19:30", "19.30", "1930" or "19" -> the next time it is 19:30 (if that was less than an hour ago: that one). Empty: no start time.
 function typedStart(){
-  const el=document.querySelector('#stTime'), m=/^(\d{1,2})(?:\s*[:.h ]\s*(\d{2}))?$/.exec(el.value.trim()) || /^(\d{1,2})(\d{2})$/.exec(el.value.trim());
-  if(!m || +m[1]>23 || +(m[2]||0)>59){ el.style.borderColor='var(--red)'; el.focus(); return; }
+  const el=document.querySelector('#stTime'), v=el.value.trim(), m=/^(\d{1,2})(?:\s*[:.h ]\s*(\d{2}))?$/.exec(v) || /^(\d{1,2})(\d{2})$/.exec(v);
+  if(!v) return setStart(0);
+  if(!m || +m[1]>23 || +(m[2]||0)>59) return el.classList.add('bad');
   const d=new Date(); d.setHours(+m[1],+(m[2]||0),0,0);
   if(d-Date.now()<-HOUR) d.setDate(d.getDate()+1); else if(d-Date.now()>23*HOUR) d.setDate(d.getDate()-1);
   setStart(d.getTime());
 }
 function showStart(){
-  const t=startTime(), s=Math.ceil((t-Date.now())/1000), p=n=>String(n).padStart(2,'0');
-  let h='No start time set. The scenes show “Starting soon”.';
-  if(t){ const d=new Date(t), day=d.toDateString()===new Date().toDateString()?'':d>new Date()?'tomorrow ':'yesterday ';
-    h=`Start ${day}<b>${p(d.getHours())}:${p(d.getMinutes())}${d.getSeconds()?':'+p(d.getSeconds()):''}</b> · `+(s>0?`<b>${s>=3600?Math.floor(s/3600)+':'+p(Math.floor(s/60)%60):Math.floor(s/60)}:${p(s%60)}</b> left`:'starting now'); }
-  document.querySelectorAll('[data-a=startAdd],[data-a=startClear]').forEach(x=>x.disabled=!t);
-  const el=document.querySelector('#stInfo'); if(el.dataset.h!==h){ el.dataset.h=h; el.innerHTML=h; }
+  const t=startTime(), s=Math.ceil((t-Date.now())/1000), p=n=>String(n).padStart(2,'0'), d=new Date(t), el=document.querySelector('#stTime');
+  if(el!==document.activeElement && !el.classList.contains('bad')) el.value=t?`${p(d.getHours())}:${p(d.getMinutes())}`:'';
+  document.querySelector('#stInfo').textContent = !t ? '' : s<=0 ? 'Starting now' : `in ${s>=3600?Math.floor(s/3600)+':'+p(Math.floor(s/60)%60):Math.floor(s/60)}:${p(s%60)}`;
+  document.querySelectorAll('[data-a=startIn]').forEach(x=>x.hidden=!!t); document.querySelectorAll('[data-a=startAdd],[data-a=startClear]').forEach(x=>x.hidden=!t);
 }
 
 /* ---------- level data and picture ----------
@@ -826,10 +777,10 @@ async function levelPicture(L){
   for(const [src,from,w] of list) if(await loads(src,w||200)) return {src,from};
   return null;
 }
-let levelJob=0, levelInfo='';
+let levelJob=0, levelInfo={};                       // short: only while searching or if nothing was found, long: where the data comes from (tooltip)
 async function findLevel(byName){
   const job=++levelJob, L=S.level, name=L.name.trim();
-  levelInfo = name||L.id||L.pic ? 'Searching …' : ''; syncControl();
+  levelInfo = name||L.id||L.pic ? {short:'Searching …'} : {}; syncControl();
   let hit=null;
   if(byName ? name : L.id) hit = await aredlFind(byName?name:'', byName?'':L.id.trim());
   if(job!==levelJob || S.level!==L && S.level.name!==L.name) return;        // something newer was typed in the meantime
@@ -841,7 +792,7 @@ async function findLevel(byName){
   const pic=await levelPicture(M);
   if(job!==levelJob) return;
   S.level.img=pic?pic.src:'';
-  levelInfo=[hit?`Found on ${hit.src}`:name?'Not found on AREDL':'', pic?`picture: ${pic.from}`:(name?'no picture (reveal works without one)':'')].filter(Boolean).join(' · ');
+  levelInfo={short:name&&!hit&&!M.creator?`Not on AREDL${pic?'':', no picture'}`:'', long:[hit&&`Data: ${hit.src}`,pic&&`Picture: ${pic.from}`].filter(Boolean).join(' · ')};
   save();
 }
 
@@ -891,9 +842,6 @@ function applySheet(){
       if(free){ p.name=free.player; p.avatar=recall('pic',p.name)||''; } }
     fromRoster(p); });
 }
-
-// Address of another page of this project, written the same way as the current one (with or without .html)
-function pageUrl(f){ return location.href.split(/[?#]/)[0].replace(/[^/]*$/,'')+f+(/\.html$/.test(location.pathname)?'.html':''); }
 
 /* ---------- choosing teams and players ----------
    Tag, colour and logo of a team and the uploaded picture of a player are remembered by name and come back with them. */
@@ -947,53 +895,41 @@ function teamGroups(){
 const alive = k => { try{ return Date.now()-(+localStorage.getItem('gdleague-on-'+k)||0) < 70000; }catch(e){ return false; } };   // browsers slow hidden tabs down to one sign a minute
 function reloadScenes(){ try{ localStorage.setItem('gdleague-reload',String(Date.now())); }catch(e){} }
 function showScenes(){
-  const off=SCENES.filter(([k])=>!alive(k));
-  document.querySelectorAll('[data-scene]').forEach(x=>x.classList.toggle('on',!off.some(([k])=>k===x.dataset.scene)));
-  const h = !off.length ? '' : `Grey scenes don’t follow this panel. Refresh them in OBS (Properties → Refresh cache of current page). They must run in the same OBS or browser as this panel and use the address <b>${esc(location.host||'of this file')}</b>.`;
-  const el=document.querySelector('#sceneHelp'); if(el.dataset.h!==h){ el.dataset.h=h; el.innerHTML=h; }
+  document.querySelectorAll('[data-scene]').forEach(x=>{ const on=alive(x.dataset.scene); x.classList.toggle('on',on);
+    x.title = on ? 'Connected' : `Not connected. Refresh this scene in OBS. It has to use the address ${location.host}.`; });
 }
 
 function syncControl(){
-  const app=document.getElementById('app');
-  app.querySelectorAll('[data-k]').forEach(el=>{
-    if(el===document.activeElement) return;
-    el.value=el.dataset.k.split('.').reduce((o,k)=>o[k],S);
-  });
+  const app=document.getElementById('app'), $=q=>app.querySelector(q), rk=ranking(), pts=roundPts(rk), A=S.teams.A, B=S.teams.B;
+  app.querySelectorAll('[data-k]').forEach(el=>{ if(el!==document.activeElement) el.value=el.dataset.k.split('.').reduce((o,k)=>o[k],S); });
+  app.querySelectorAll('[data-pk]').forEach(el=>{ if(el!==document.activeElement) el.value=S.players[+el.dataset.i][el.dataset.pk]??''; });
+  const groups=teamGroups();
   ['A','B'].forEach(t=>{
-    app.querySelector('#c'+t).textContent=total(t);
-    const lb=app.querySelector(`[data-logo="${t}"]`); const lg=teamLogo(t); lb.style.backgroundImage=lg?`url(${lg})`:'';
+    const T=S.teams[t], lg=teamLogo(t), mark=$(`[data-mark="${t}"]`);
+    $('#c'+t).textContent=total(t); $(`[data-side="${t}"]`).style.setProperty('--tc',tc(t)); $(`[data-tname="${t}"]`).textContent=`Score ${T.name}`;
+    mark.textContent=lg?'':T.tag; mark.title=T.name; mark.style.backgroundImage=$(`[data-logo="${t}"]`).style.backgroundImage=lg?`url("${lg}")`:'';
+    fillPicker($(`[data-team="${t}"]`),groups,T.name,S.teams[t==='A'?'B':'A'].name);
   });
-  const rk=ranking();
   S.players.forEach((p,i)=>{
-    const row=app.querySelector(`[data-pl="${i}"]`); row.style.setProperty('--tc',tc(p.team));
-    row.querySelectorAll('[data-pk]').forEach(el=>{ if(el!==document.activeElement) el.value=p[el.dataset.pk]??''; });
-    fillPicker(row.querySelector('[data-player]'),[['',(S.roster||[]).filter(r=>norm(r.team)===norm(S.teams[p.team].name)).map(r=>r.player)]],p.name);
-    const sel=row.querySelector('[data-pk=team]'); sel.options[0].text=S.teams.A.tag; sel.options[1].text=S.teams.B.tag;
-    const ab=row.querySelector('.avbtn'), pic=p.avatar||logoOf(p.name,'players'); ab.style.backgroundImage=pic?`url(${pic})`:''; ab.classList.toggle('has',!!pic);
-    row.querySelector('[data-a=avdel]').style.display=p.avatar?'':'none';
-    const me=rk.find(x=>x.i===i); row.querySelector('.rkc').textContent= me.rank==='–' ? 'no progress yet' : `${p.done?'beaten at '+mmss(p.bestT)+' · ':''}currently ${ord(me.rank)} · +${me.pts}`;
+    const pic=p.avatar||logoOf(p.name,'players'), ab=$(`[data-av="${i}"]`), lp=$(`[data-lp="${i}"]`), ok=lp.querySelector('[data-a=complete]');
+    fillPicker($(`[data-player="${i}"]`),[['',(S.roster||[]).filter(r=>norm(r.team)===norm(S.teams[p.team].name)).map(r=>r.player)]],p.name);
+    ab.style.backgroundImage=pic?`url("${pic}")`:''; ab.classList.toggle('has',!!pic); $(`[data-a=avdel][data-i="${i}"]`).disabled=!p.avatar;
+    lp.style.setProperty('--tc',tc(p.team)); lp.querySelector('.nm').textContent=p.name;
+    ok.textContent=p.done?'Undo':'Beaten'; ok.disabled=S.roundOver||(beaten()&&!p.done);
   });
-  const pts=roundPts(rk), A=S.teams.A, B=S.teams.B;
-  const allDone = timeLeft()<=0 || beaten();
-  app.querySelectorAll('[data-a=complete]').forEach(b=>{ const p=S.players[+b.dataset.i]; b.textContent=p.done?'Undo beaten':'Beaten ✓'; b.disabled=S.roundOver||(beaten()&&!p.done); });
-  const groups=teamGroups(); ['A','B'].forEach(t=>fillPicker(app.querySelector(`[data-team="${t}"]`),groups,S.teams[t].name,S.teams[t==='A'?'B':'A'].name));
-  const tb=app.querySelector('#bTimer'); tb.textContent=S.timer.end?'Pause (P)':'Start (P)'; tb.classList.toggle('on',!!S.timer.end);
-  app.querySelector('#status').innerHTML =
-    `Round <b>${S.round}/${S.rounds}</b> · ${S.roundOver?'<b>scored</b>':'running'} · Live: <b>${A.tag} ${pts.A} – ${pts.B} ${B.tag}</b><br>`+
-    (S.results.length? S.results.map((r,k)=>`R${k+1} (${esc(r.level)}): ${A.tag} ${r.A} – ${r.B} ${B.tag}`).join(' · ') : 'No round scored yet') +
-    (!S.roundOver && allDone ? '<br><b style="color:var(--gold)">→ check the best % of the others, then score the round</b>' : '');
-  app.querySelector('#bEnd').disabled = S.roundOver;
-  app.querySelector('#bNext').disabled = !S.roundOver || S.results.length>=S.rounds;
-  const rv=app.querySelector('#bReveal'); rv.textContent = S.level.revealed?'Hide level':'Reveal level';
-  app.querySelector('#lvImg').style.backgroundImage=S.level.img?`url("${S.level.img}")`:''; app.querySelector('#lvInfo').textContent=levelInfo;
-  app.querySelector('#bBoard').classList.toggle('on',S.board);
-  ['race','standings','matchday','off'].forEach(v=>app.querySelector('#sv-'+v).classList.toggle('on',S.side===v));
-  app.querySelector('#liveT').checked=S.liveInTable;
-  const ss=app.querySelector('#sheetStatus'), st=S.sheetStatus||'', cm=thisMatch();
-  ss.innerHTML = !S.sheetUrl ? 'No sheet linked.' : st.startsWith('ok:') ? `Loaded <b>${esc(st.slice(3))}</b>` :
-    st.startsWith('err:') ? (IN_PREVIEW ? 'This preview can’t load data from Google – it works in OBS.' : `Could not load the sheet (${esc(st.slice(4))})${S.matches?' – showing the last loaded data':''}.`) : 'Loading…';
-  if(S.matches && !cm) ss.innerHTML += `<br>“${esc(S.teams.A.name)}” vs “${esc(S.teams.B.name)}” is not in the schedule.`;
-  else if(cm) ss.innerHTML += `<br>This match: match day ${esc(cm.day)}.`;
+  const over=timeLeft()<=0||beaten(), finished=S.roundOver&&S.results.length>=S.rounds, L=S.level;
+  $('#status').textContent = finished ? 'Match finished' : S.roundOver ? `Round ${S.round} finished` : `Round ${S.round} of ${S.rounds} · ${A.tag} ${pts.A} – ${pts.B} ${B.tag}`;
+  const tb=$('#bTimer'); tb.textContent=S.timer.end?'Pause':'Start'; tb.classList.toggle('on',!!S.timer.end); tb.disabled=!S.timer.end&&(over||S.roundOver);
+  $('#bEnd').hidden=S.roundOver; $('#bEnd').classList.toggle('pri',over); $('#bNext').hidden=!S.roundOver||finished; $('#bNew').hidden=!finished;
+  const rv=$('#bReveal'); rv.textContent=L.revealed?'Hide level':'Reveal level'; rv.disabled=!L.name&&!L.revealed; rv.title=L.name||'Enter the level under Setup first';
+  $('#lvImg').style.backgroundImage=L.img?`url("${L.img}")`:'';
+  const li=$('#lvInfo'); li.textContent = levelInfo.short || [L.creator&&`by ${L.creator}`,L.aredl&&`#${String(L.aredl).replace('#','')}`,L.name&&!L.img&&'no picture'].filter(Boolean).join(' · '); li.title=levelInfo.long||'';
+  $('#bBoard').classList.toggle('on',S.board); ['race','standings','matchday'].forEach(v=>$('#sv-'+v).classList.toggle('on',S.side===v));
+  $('#liveT').checked=S.liveInTable;
+  // only says something when something is wrong
+  const st=S.sheetStatus||'', ss=$('#sheetStatus');
+  ss.textContent = !S.sheetUrl ? 'No Google Sheet linked.' : st.startsWith('err:') ? `Could not load the Google Sheet${S.matches?', showing the last data':''}.` : S.matches&&!thisMatch() ? 'These two teams don’t play each other in the schedule.' : '';
+  ss.title=st.slice(st.indexOf(':')+1); ss.hidden=!ss.textContent;
 }
 
 // The match scene tells the panel that it is open, and reloads when the panel asks for it

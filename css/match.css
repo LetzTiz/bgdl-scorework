@@ -68,7 +68,6 @@
 .frame.won .border { border-width: 6px; border-color: var(--gold) }
 .flash { position: absolute; width: 896px; height: 504px; animation: deadflash .7s ease-out both }
 @keyframes deadflash { from { box-shadow: inset 0 0 0 4px var(--red), inset 0 0 90px rgba(255,60,50,.75) } to { box-shadow: inset 0 0 0 4px transparent, inset 0 0 90px rgba(255,60,50,0) } }
-.frame .fill { position: absolute; inset: 0; background: #0d0a12; display: grid; place-items: center; font-size: 34px; color: rgba(255,255,255,.18); text-transform: uppercase }
 .track { flex: 1; width: 100%; position: relative; background: rgba(0,0,0,.42) }
 .track i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--tc); transition: height .5s cubic-bezier(.2,.8,.2,1) }
 .track u { position: absolute; left: 0; right: 0; height: 5px; background: #fff; transition: bottom .5s }

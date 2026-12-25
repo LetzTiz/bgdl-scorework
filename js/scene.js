@@ -153,7 +153,7 @@ function watchMatchInfo(show) {
 }
 
 /* ---------- shared countdown ---------- */
-// The start time comes from the control panel (box STREAM START) and is the same in every scene.
+// The start time comes from the control panel (Setup) and is the same in every scene.
 // Only if none is set there, the address counts:
 //   ?until=19:30   count down to 19:30
 //   ?minutes=10    count down 10 minutes from when the Starting Soon scene loads; the other scenes follow it
