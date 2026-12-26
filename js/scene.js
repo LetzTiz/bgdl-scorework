@@ -45,15 +45,17 @@ function readOverlay() {
 // Team from the URL (?a= / ?b=) or from the overlay control panel
 function teamData(side) {
   const S = readOverlay(), t = S && S.teams && S.teams[side.toUpperCase()];
-  const urlName = params.get(side);
-  if (urlName) return { name: urlName, tag: '', logo: '', color: t && t.color };
-  return t ? { name: t.name, tag: t.tag, logo: t.logo, color: t.color } : { name: side === 'a' ? 'Team 1' : 'Team 2', tag: '', logo: '' };
+  const urlName = params.get(side), normal = name => !!(S && S.normalLogos && S.normalLogos[slug(name)]);
+  if (urlName) return { name: urlName, tag: '', logo: '', normal: normal(urlName), color: t && t.color };
+  return t ? { name: t.name, tag: t.tag, logo: t.logo, normal: normal(t.name), color: t.color } : { name: side === 'a' ? 'Team 1' : 'Team 2', tag: '', logo: '' };
 }
 
-// Logo: uploaded in the control panel -> logos/stream/<team>.png (cut out, only for the stream) -> logos/<team>.png/.webp/.gif/... -> diamond with initials
+// Logo: uploaded in the control panel -> logos/stream/<team>.png (cut out, only for the stream) -> logos/<team>.png/.webp/.gif/... -> diamond with initials.
+// If the normal logo was chosen in the control panel (team.normal), that one comes before the cut out one.
 function drawLogo(box, team) {
   const names = [...new Set([slug(team.name), slug(String(team.name).replace(/\./g, ''))])];      // "S.A.Y.O Kings": s-a-y-o-kings or sayo-kings
-  const srcs = [team.logo, ...names.map(n => `logos/stream/${n}.png`), ...names.flatMap(n => ['png', 'webp', 'gif', 'jpg', 'jpeg', 'svg'].map(t => `logos/${n}.${t}`))].filter(Boolean);
+  const cut = names.map(n => `logos/stream/${n}.png`), normal = names.flatMap(n => ['png', 'webp', 'gif', 'jpg', 'jpeg', 'svg'].map(t => `logos/${n}.${t}`));
+  const srcs = [team.logo, ...(team.normal ? [...normal, ...cut] : [...cut, ...normal])].filter(Boolean);
   const ph = `<div class="ph"><span>${esc(initials(team.name))}</span></div>`;
   const tryNext = i => {
     if (i >= srcs.length) { box.innerHTML = ph; return; }

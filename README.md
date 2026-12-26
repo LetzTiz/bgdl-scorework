@@ -42,7 +42,8 @@ css/
     matches.css         match cards
     roster.css          roster window
 logos/                  team logos, e.g. requiem-aeternam.png
-  stream/               the same logos cut out (PNG), only used by the OBS scenes; without one, the normal logo is shown
+  stream/               the same logos cut out (PNG), only used by the OBS scenes; without one, the normal logo is shown.
+                        Click the logo in the control panel (Setup) to choose between the two for a team
 stinger/
   bgdl-stinger.webm     stinger transition for OBS (transparent, GD cube jump)
   stinger.html          its source; open it to watch the animation
