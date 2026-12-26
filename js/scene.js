@@ -96,7 +96,7 @@ function drift(count = 18) {
 
 /* ---------- match info from the league sheet ---------- */
 // Looks up the match of the two teams in the schedule tabs and each team's table position (Win 3 / Draw 1 / Loss 0).
-function standings(matches) {
+function standings(matches, seeds) {
   const T = new Map();
   const get = n => { if (!T.has(n)) T.set(n, { name: n, w: 0, d: 0, l: 0, pts: 0, pf: 0, pa: 0 }); return T.get(n); };
   for (const m of matches) {
@@ -106,16 +106,16 @@ function standings(matches) {
     if (m.s1 > m.s2) { a.w++; b.l++; a.pts += 3; } else if (m.s1 < m.s2) { b.w++; a.l++; b.pts += 3; } else { a.d++; b.d++; a.pts++; b.pts++; }
   }
   const rows = [...T.values()];
-  rows.sort((x, y) => y.pts - x.pts || (y.pf - y.pa) - (x.pf - x.pa) || y.pf - x.pf || x.name.localeCompare(y.name));
+  rows.sort((x, y) => y.pts - x.pts || (y.pf - y.pa) - (x.pf - x.pa) || y.pf - x.pf || bySeed(seeds, x.name, y.name));
   rows.forEach((r, i) => r.rank = i + 1);
   return rows;
 }
 
 // divs: [{ name, matches }] -> { heading: 'Gold League', sub: 'Matchday 3 · 03.01.', rec: { a: '#2', b: '#4' } }
-function matchInfo(divs, A, B) {
+function matchInfo(divs, A, B, seeds) {
   const out = { heading: '', sub: '', rec: {} };
   for (const d of divs) {
-    const table = standings(d.matches);
+    const table = standings(d.matches, seeds);
     for (const [side, t] of [['a', A], ['b', B]]) {
       const r = table.find(x => sameName(x.name, t.name));
       if (r && !out.rec[side]) out.rec[side] = '#' + r.rank;
@@ -146,7 +146,8 @@ function watchMatchInfo(show) {
     for (const d of cfg.divisions) {
       try { divs.push({ name: d.name, matches: parseMatches(await loadTabRows(url, d.tab)) }); } catch (e) { /* skip a tab that fails */ }
     }
-    apply(divs.length ? matchInfo(divs, teamData('a'), teamData('b')) : {});
+    let seeds; try { seeds = parseSeeds(await loadTabRows(url, cfg.teamsTab)); } catch (e) { /* then by name */ }
+    apply(divs.length ? matchInfo(divs, teamData('a'), teamData('b'), seeds) : {});
   }
   // the scene loader runs config.js and sheet.js before this file, so the sheet code is there
   load(); setInterval(load, 180000);

@@ -79,6 +79,16 @@ function idx(h, ...names) {
   return -1;
 }
 
+// Teams tab -> seeding {team name in lower case: number}, used when teams are level on everything else.
+// The number is the "#" column left of the team name; without a number, the place in the list counts.
+function parseSeeds(rows) {
+  const H = headerOf(rows, ['team name']), seeds = {}; if (!H) return seeds;
+  const n = idx(H.h, 'team name');
+  rows.slice(H.i + 1).filter(r => norm(r[n])).forEach((r, i) => { seeds[norm(r[n])] = num(r[n - 1]) ?? i + 1; });
+  return seeds;
+}
+const bySeed = (seeds, a, b) => (seeds?.[norm(a)] ?? 999) - (seeds?.[norm(b)] ?? 999) || a.localeCompare(b);
+
 // Schedule tab -> matches
 // {no, week, date, t1, t2, l1, l2, s1, s2, status:'live'|''}  (s1/s2 null = not played yet)
 function parseMatches(rows) {
