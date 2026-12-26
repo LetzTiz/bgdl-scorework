@@ -15,6 +15,7 @@ config.js               settings: league name, sheet link, tabs, divisions  <- e
 js/
   sheet.js              loads and reads the Google Sheet (used by both pages)
   overlay.js            match scene and control panel: scores, timer, pop-ups
+  music.js              music while waiting: player, song title, songs in the control panel
   waiting.js            running cube on the waiting screen of the match scene
   scene.js              shared code of the OBS scenes (teams, logos, shared countdown)
   starting.js           Starting Soon scene
@@ -52,6 +53,7 @@ functions/              find-level.js: search for levels that are not on AREDL, 
 levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
 obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started;
                         youtube-chat.css: look of the YouTube chat in OBS
+music/                  3 free chiptunes (CC0), play until own songs are added in the control panel
 players/                player pictures, e.g. player-one.png (optional)
 fonts/                  BGDL Condensed, the font of the OBS scenes (narrower Anton, free, OFL);
                         Inter and Chakra Petch for the control panel (free, OFL)
@@ -114,6 +116,13 @@ winner gets the crown, the other team shrinks into the dark. The score at the to
 
 Course of a round: the match scene waits for the level ("Waiting for the level"), "Reveal level" shows it and it stays on screen
 ("Get ready"), "Start" opens the game windows and counts 3-2-1-GO. The waiting screen and 3-2-1-GO can be switched off under Setup > More.
+
+Music plays on Starting Soon and on the waiting screen and fades out at GO. Add your own songs under Setup > Music (MP3, several at once); title
+and artist come from the file and can be corrected there. They are shown in the bottom left corner when a song starts. The songs stay on your
+computer, they are not part of this project. Volume and "next song" are under Live. The sound comes out of your speakers and is in the
+stream through "Desktop Audio"; with "Control audio via OBS" in the browser source it gets its own fader instead.
+Only use songs you are allowed to use, and copy their credit into the description of the stream (NCS and most others ask for that).
+
 Who takes the lead (from 20 %) gets a band over the window, whoever dies from 80 % on a big "So close". The bar under the scoreboard shows
 the points both teams would get if the round ended now. The last minute is announced, the last ten seconds are counted.
 

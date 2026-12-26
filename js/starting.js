@@ -42,3 +42,6 @@ if (!window.obsstudio) {
   $('#chatSlot').innerHTML = [['viewer123', 'hype!!'], ['geo_fan', 'FGD all the way'], ['bee_keeper', 'Hivemind takes this'], ['mod', 'Match starts soon, chat be nice']]
     .map(([u, t]) => `<p><b>${u}</b>${t}</p>`).join('');
 }
+
+/* ---------- music (songs and volume: control panel) ---------- */
+window.MUSIC = Music.scene(() => true, () => $('#stage'));

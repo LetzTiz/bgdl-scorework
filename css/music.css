@@ -1,0 +1,10 @@
+/* Title of the song, bottom left corner (js/music.js) */
+.song { position: absolute; left: 0; bottom: 14px; z-index: 5; height: 72px; display: flex; align-items: center; gap: 20px; padding: 0 54px 0 28px; background: #1a0702; color: #fff; border-left: 10px solid #f39a2e;
+  font: 400 38px/1 'BGDL Condensed', 'Anton', 'Arial Narrow', sans-serif; letter-spacing: .015em; white-space: nowrap; animation: songin .6s cubic-bezier(.15,.9,.2,1) both }
+.song div { display: flex; align-items: baseline; gap: 18px } .song b { font-weight: 400; max-width: 760px; overflow: hidden; text-overflow: ellipsis } .song span { font-size: 28px; color: rgba(255,255,255,.7) }
+.song.out { animation: songout .6s cubic-bezier(.6,0,.9,.4) both }
+@keyframes songin { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); transform: translateX(-60px) } to { clip-path: polygon(0 0, 100% 0, calc(100% - 23px) 100%, 0 100%); transform: none } }
+@keyframes songout { from { clip-path: polygon(0 0, 100% 0, calc(100% - 23px) 100%, 0 100%) } to { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%) } }
+.song i { display: flex; align-items: flex-end; gap: 5px; height: 34px } .song u { width: 8px; height: 100%; background: #f39a2e; transform-origin: bottom; animation: songbar .9s ease-in-out infinite alternate }
+.song u:nth-child(2) { animation-duration: .62s } .song u:nth-child(3) { animation-duration: .77s }
+@keyframes songbar { from { transform: scaleY(.25) } to { transform: scaleY(1) } }

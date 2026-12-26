@@ -1,0 +1,7 @@
+action-chiptune-1.mp3, action-chiptune-2.mp3, action-chiptune-3.mp3
+
+"5 Chiptunes (Action)" by Juhani Junkala (SubspaceAudio), tracks "Level 1", "Level 2" and "Level 3"
+https://opengameart.org/content/5-chiptunes-action
+License: CC0 (public domain). The author: "You can do anything you want with these tunes."
+
+Changed here: each loop is played twice and the volume is evened out.
