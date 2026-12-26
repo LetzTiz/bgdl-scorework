@@ -44,6 +44,7 @@ html.mode-control,body.mode-control{background:#070910;overflow-y:auto;height:au
 .ctl input:focus,.ctl select:focus{outline:none;border-color:#7284e0}
 .ctl input[type=color]{padding:2px;width:34px;flex:none;cursor:pointer}
 .ctl input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:#4b5df0}
+.ctl input[type=range]{width:150px;flex:none;padding:0;border:0;background:none;accent-color:#4b5df0}
 .ctl input[type=number]{-moz-appearance:textfield;appearance:textfield}
 .ctl input::-webkit-inner-spin-button{display:none}
 .ctl input.bad{border-color:var(--red)}
