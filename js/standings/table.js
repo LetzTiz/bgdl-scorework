@@ -32,6 +32,14 @@ function drawDivisionTabs() {
     `<button class="div ${d.id} ${d.id === DIV ? 'on' : ''}" data-div="${d.id}" aria-pressed="${d.id === DIV}">${esc(d.name)}</button>`).join('');
 }
 
+// Prize, promotion and relegation as sentences for the rules, from the zones in config.js
+function zoneRules() {
+  return DIVS.filter(d => (d.zones || []).length).map(d => `${d.name}: ` + d.zones.map(z => {
+    const one = z.count === 1, who = z.from === 'top' ? (one ? '1st place' : `the top ${z.count}`) : (one ? 'last place' : `the bottom ${z.count}`);
+    return z.kind === 'prize' ? `${who} ${one ? 'wins' : 'win'} a prize` : `${who} ${one ? 'is' : 'are'} ${z.label[0].toLowerCase() + z.label.slice(1)}`;
+  }).join(', ') + '.').join(' ');
+}
+
 // Table, zones and legend for one division
 function drawTable(dv, ms, inc) {
   const anyLive = ms.some(m => isLive(m) && played(m));

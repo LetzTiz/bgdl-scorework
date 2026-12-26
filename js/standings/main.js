@@ -5,6 +5,7 @@
 $('#league').textContent = CONFIG.league;
 $('#season').textContent = CONFIG.season;
 document.title = CONFIG.league + ' – Standings';
+$('#zoneRules').textContent = zoneRules();
 
 // "Count live matches" is remembered per browser
 try { const v = localStorage.getItem('gdl-inc-live'); if (v !== null) $('#incLive').checked = v === '1'; } catch (e) {}
