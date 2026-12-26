@@ -31,6 +31,9 @@ const DEFAULT = {
   side: 'off',            // sidebar that slides in on the right: standings | matchday | race | off
   sideSecs: 12,           // it leaves again after this many seconds (0 = stays)
   sideUntil: 0,
+  started: false,         // the round has started (Start was pressed)
+  waitScreen: true,       // waiting screen instead of the game windows until the round starts
+  countIn: true,          // 3-2-1-GO when a round starts
   normalLogos: {},        // teams that use the normal logo instead of the one cut out for the stream {slug: 1}
   roster: [],             // players of both teams from the Roster tab
   sheetUrl: (typeof CONFIG !== 'undefined' && CONFIG.sheetUrl) || '',
@@ -143,7 +146,9 @@ function avatar(p, cls){
   return src ? `<img class="av ${cls||''}" src="${src}" alt="">` : `<div class="av ini ${cls||''}" style="background:${tc(p.team)};color:${onColor(tc(p.team))}">${ini}</div>`;
 }
 /* ---------- timer ---------- */
-const timeLeft = () => S.timer.end ? Math.max(0,(S.timer.end-Date.now())/1000) : S.timer.left;
+// while 3-2-1-GO runs, the end is a few seconds later, so the clock stays at the full time until GO
+const timeLeft = () => S.timer.end ? clamp((S.timer.end-Date.now())/1000,0,S.timer.left) : S.timer.left;
+const counting = () => S.timer.end && S.timer.end-Date.now()>S.timer.left*1000;
 const elapsed = () => S.minutes*60 - timeLeft();
 const mmss = sec => { sec=Math.max(0,sec); return Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0'); };
 const clockText = () => mmss(Math.ceil(timeLeft()));
@@ -159,7 +164,20 @@ function tick(){
   wasHeld=scoreHeld();
   if(S.side!=='off' && S.sideUntil && Date.now()>S.sideUntil){ S.side='off'; render(); }
   if(MODE==='control' && S.timer.end && timeLeft()<=0) act.timeUp();
-  setTimeout(tick, Math.min(250, (timeLeft()%1)*1000+2));
+  if(MODE==='overlay') lastSeconds();
+  setTimeout(tick, S.timer.end && !counting() ? Math.min(250, (timeLeft()%1)*1000+2) : 100);
+}
+
+/* The last minute is announced, the last ten seconds are counted in the middle of the screen */
+let leftBefore=Infinity;
+function lastSeconds(){
+  const left=timeLeft(), run=S.timer.end && !counting() && left>0, n=Math.ceil(left), fx=document.querySelector('#app .fx');
+  if(run && leftBefore>60 && left<=60 && leftBefore<62) showEvent({kind:'drop',cls:'red',text:'Final minute'});
+  leftBefore = run ? left : Infinity;
+  document.body.classList.toggle('last10', !!run && n<=10);
+  const el=document.querySelector('.last');
+  if(!run || n>10){ el && el.remove(); return; }
+  if(fx && el?.dataset.n!==String(n)){ el && el.remove(); fx.insertAdjacentHTML('beforeend',`<div class="last" data-n="${n}"><b>${n}</b></div>`); }
 }
 
 /* ---------- league data (Google Sheet, Schedule tab) ----------
@@ -262,7 +280,7 @@ function stageHTML(){
   const A=S.teams.A, B=S.teams.B, L={...S.level, revealed:S.level.revealed && Date.now()-(S.level.at||0)>800};
   const rk = ranking(), live = roundPts(rk), cm = thisMatch();
   const frames = S.players.map((p,i)=>{ const me=rk.find(x=>x.i===i); return `
-    <div class="frame p${i} ${p.team==='A'?'left':'right'} ${p.done?'won':''}" style="${teamVars(p.team)}">
+    <div class="frame p${i} ${p.team==='A'?'left':'right'} ${p.done?'won':''} ${me.rank===1?'first':''}" style="${teamVars(p.team)}">
       <div class="border"></div>
       <div class="lane">
         <div class="place">${ord(me.rank)}</div>
@@ -292,6 +310,7 @@ function stageHTML(){
         <div class="tm a"><b style="font-size:${fitSize(A.name,56,320)}px">${esc(A.name)}</b>${logoImg(teamLogo('A'))}</div>
         <div class="mid">${score('A','sa')}<div class="${clockClass()}">${digits(clockText())}</div>${score('B','sb')}</div>
         <div class="tm b">${logoImg(teamLogo('B'))}<b style="font-size:${fitSize(B.name,56,320)}px">${esc(B.name)}</b></div>
+        <div class="tug"><i style="width:${clamp(50+(live.A-live.B)*4,20,80)}%;background:${A.color};color:${onColor(A.color)}"><small>Round ${S.round}</small><b>${live.A}</b></i><b style="color:${onColor(B.color)}">${live.B}</b></div>
       </div>
       <div class="cap r"><b style="font-size:${fitSize(L.revealed&&L.name?L.name:'',33,180)}px">${L.revealed&&L.name?esc(L.name):'Level ???'}</b><small>Round ${S.round}/${S.rounds}${L.revealed&&L.name&&aredl?` · AREDL #${esc(aredl)}`:''}</small></div>
     </div>
@@ -338,6 +357,7 @@ function playEvents(root){
 }
 function showEvent(ev){
   const fx = document.querySelector('#app .fx'); if(!fx) return;
+  if(ev.kind==='count') return showCount(document.querySelector('#app .fx2'));
   if(ev.kind==='undo'){ fx.parentNode.querySelectorAll('.win,.reveal').forEach(o=>o.remove()); return; }
   if(FULL[ev.kind]){ setTimeout(()=>fx.querySelectorAll('.win,.drop').forEach(o=>o.remove()), 600); return FULL[ev.kind](ev, fx.parentNode.querySelector('.fx2')); }
   const el = document.createElement('div'); let dur = 4200;
@@ -349,6 +369,14 @@ function showEvent(ev){
     if(p.team==='B' && S.side!=='off') el.style.width='616px';     // ends at the sidebar while it is open
     el.innerHTML = `<div><b>${esc(ev.title)}</b><span>${esc(ev.text)}</span></div>`;
     dur = 2800;
+  } else if(ev.kind==='lead' || ev.kind==='close'){      // takes the lead: band over the window's lower edge. Dies shortly before the end: the % hits the window
+    const p = S.players[ev.p], [x,y] = FRAMES[ev.p];
+    fx.querySelectorAll('.toast.t'+ev.p+',.hit.t'+ev.p).forEach(o=>o.remove());
+    el.className = `hit ${ev.kind} t${ev.p} ${p.team==='A'?'left':'right'}`;
+    el.style.cssText = `left:${x}px;top:${y}px;${teamVars(p.team)}`;
+    el.innerHTML = ev.kind==='lead' ? `<div class="bar"><div><b style="font-size:${fitSize(p.name,84,500)}px">${esc(p.name)}</b><span>Takes the lead</span></div><strong>${ev.pct}%</strong></div>`
+      : `<div class="bar"><strong>${ev.pct}%</strong><div><b>So close</b>${ev.sub?`<span>${esc(ev.sub)}</span>`:''}</div></div>`;
+    dur = ev.kind==='lead' ? 2600 : 2200;
   } else {
     fx.querySelectorAll('.win,.drop').forEach(o=>o.remove());
     if(ev.kind==='win') fx.querySelectorAll('.toast').forEach(o=>o.remove());
@@ -365,7 +393,7 @@ function showEvent(ev){
         </div></div>`;
       dur = 8000;
     } else {                      // drops out of the scoreboard: level reveal, time's up, results, own messages
-      el.className = 'drop';
+      el.className = 'drop '+(ev.cls||'');
       const c = /^#/.test(ev.color||'') ? ev.color : '#f39a2e';
       el.style.cssText = `--tc:${c}`;
       el.innerHTML = `<div><small>${esc(ev.title||'')}</small><b style="font-size:${fitSize(ev.text||'',112,820)}px">${esc(ev.text||'')}</b><span>${esc(ev.sub||'')}</span></div>`;
@@ -437,6 +465,48 @@ function showResult(ev, layer){
   el.style.setProperty('--a',S.teams.A.color); el.style.setProperty('--b',S.teams.B.color);
 }
 function push(ev){ ev.id = (S.events.length ? S.events[S.events.length-1].id : 0) + 1; ev.t = Date.now(); S.events.push(ev); }
+/* ---------- waiting screen ----------
+   Until the round starts, a full screen takes the place of the game windows: "Waiting for the level" with the running cube, after the
+   reveal the level. Start opens the match. It lies behind the sidebar and the scoreboard, those can be shown as always. */
+function waitView(){                                // '' = match, 'level' = waiting for the level, 'ready' = level is known
+  if(!S.waitScreen || S.started || S.roundOver || S.timer.end || S.players.some(p=>p.best||p.done)) return '';
+  return S.level.revealed && Date.now()-(S.level.at||0)>800 ? 'ready' : 'level';
+}
+function patchWait(root){
+  if(!root.querySelector('.waitl')){
+    root.querySelector('.pic').insertAdjacentHTML('beforebegin','<div class="stage waitl"><div class="wpic"></div><div class="wtext"></div><canvas width="1920" height="420"></canvas></div>');
+    root.run=runner(root.querySelector('.waitl canvas'));
+  }
+  const want=waitView(), show=()=>{ const v=waitView(), L=S.level, el=root.querySelector('.waitl'), name=L.name||'???';
+    const html = v==='ready' ? `<small>Get ready</small><b style="font-size:${fitSize(name,300,1640)}px">${esc(name)}</b>${L.creator?`<span>by ${esc(L.creator)}</span>`:''}`
+      : v ? `<small>Round ${S.round}</small><b style="font-size:224px">Waiting for the level</b>` : root.waitHTML||'';
+    root.waitNow=v; root.classList.toggle('waiting',!!v); root.run(!!v);
+    if(html!==root.waitHTML) el.querySelector('.wtext').innerHTML=root.waitHTML=html;      // only when it changes, so its entrance doesn't start again
+    const pic=v==='ready'&&L.img?`url("${L.img}")`:''; if(el.dataset.pic!==pic){ el.dataset.pic=pic; el.querySelector('.wpic').style.backgroundImage=pic; } };
+  if(root.waitNow===undefined || !want===!root.waitNow){ show(); return; }
+  if(root.waitMove) return;                         // between match and waiting screen: the bands run over the picture, behind them it changes
+  root.waitMove=true;
+  root.querySelector('.fx2').insertAdjacentHTML('beforeend',`<div class="reveal wipe" style="--end:0s"><div class="bands exit">${BANDS}</div></div>`);
+  setTimeout(show,650); setTimeout(()=>{ root.waitMove=false; root.querySelector('.wipe')?.remove(); patchWait(root); },1250);
+}
+
+/* 3 - 2 - 1 - GO over the dark windows, in time with the clock */
+const COUNT_MS = 3500;
+function showCount(layer){
+  if(!layer || !S.timer.end) return;
+  layer.querySelectorAll('.count').forEach(o=>o.remove());
+  const el=document.createElement('div'), go=S.timer.end-S.timer.left*1000; el.className='count'; el.hidden=true; layer.prepend(el);
+  let last=null;
+  const step=()=>{
+    if(!el.isConnected) return;
+    const wait=go-Date.now(), n=wait>0?Math.min(3,Math.ceil(wait/1000)):0;
+    if(!S.timer.end || wait<-1500) return el.remove();     // paused, or over
+    if(wait<=3400) el.hidden=false;
+    if(wait<=3050 && n!==last){ last=n; el.classList.toggle('go',!n); el.innerHTML=`<div><b>${n||'Go!'}</b></div>`; }
+    setTimeout(step,30);
+  };
+  step();
+}
 function flashDead(i){
   const fx=document.querySelector('#app .fx'); if(!fx) return;
   const el=document.createElement('div'), [x,y]=FRAMES[i];
@@ -446,7 +516,7 @@ function flashDead(i){
 
 /* ---------- actions ---------- */
 function freshPlayers(){ S.players.forEach(p=>Object.assign(p,{cur:0,best:0,bestT:0,bestAt:0,done:false,doneAt:0,undo:null})); }
-function freshTimer(){ S.timer={left:S.minutes*60,end:0}; }
+function freshTimer(){ S.timer={left:S.minutes*60,end:0}; S.started=false; }
 const RESULT_MS = 7000;                            // how long a result is on screen; the scoreboard counts up when it has gone
 const beaten = () => S.players.some(p=>p.done);     // somebody beat the level: the round has stopped
 const act = {
@@ -454,10 +524,12 @@ const act = {
     const p=S.players[i]; if(p.done || S.roundOver) return;
     pct=clamp(Math.round(pct),0,99);
     p.cur=pct;
-    const nb = pct>p.best; const old=p.best; if(nb){ p.best=pct; p.bestT=elapsed(); p.bestAt=Date.now(); }
+    const was=ranking()[0], nb = pct>p.best; const old=p.best; if(nb){ p.best=pct; p.bestT=elapsed(); p.bestAt=Date.now(); }
     if(beaten()){ save(); return; }                  // late entry after the round has stopped: counts, but no pop-up
-    if(nb) push({kind:'toast',p:i,title:'New best',text:`${pct}%`});
-    else if(pct>=Math.max(80,old-3)) push({kind:'toast',p:i,title:'So close',text:`${pct}%`,style:'red'});
+    const lead = nb && pct>=20 && was.i!==i && was.best>0 && ranking()[0].i===i;     // not in the first seconds, when it changes all the time
+    if(pct>=(nb?80:Math.max(80,old-3))) push({kind:'close',p:i,pct,sub:lead?'Takes the lead':nb?'New best':''});
+    else if(lead) push({kind:'lead',p:i,pct});
+    else if(nb) push({kind:'toast',p:i,title:'New best',text:`${pct}%`});
     push({kind:'dead',p:i}); save();
   },
   complete(i){                               // beats the level: stops the round. A second click takes it back.
@@ -476,8 +548,12 @@ const act = {
     push({kind:'win',p:i,sec}); save();
   },
   timer(){                                   // start / pause
-    if(S.timer.end) S.timer={left:timeLeft(),end:0};
-    else if(S.timer.left>0 && !beaten() && !S.roundOver) S.timer={left:S.timer.left,end:Date.now()+S.timer.left*1000};
+    if(S.timer.end){ if(counting()) S.started=false; S.timer={left:timeLeft(),end:0}; }
+    else if(S.timer.left>0 && !beaten() && !S.roundOver){
+      const count = S.countIn && !S.started && S.players.every(p=>!p.best), ms = waitView() ? COUNT_MS+800 : COUNT_MS;      // only at the start of a round
+      S.started=true; S.timer={left:S.timer.left,end:Date.now()+S.timer.left*1000+(count?ms:0)};
+      if(count){ S.side='off'; S.board=false; push({kind:'count'}); }
+    }
     save();
   },
   timerAdd(d){ const l=clamp(timeLeft()+d,0,5999); S.timer={left:l,end:S.timer.end&&l>0?Date.now()+l*1000:0}; save(); },
@@ -535,12 +611,12 @@ function render(){
 }
 function patchStage(root){
   const oldA = root.querySelector('#sa')?.textContent, oldB = root.querySelector('#sb')?.textContent;
-  const ANIM='.track i,.track u';
+  const ANIM='.track i,.track u,.tug i';
   const old=[...root.querySelectorAll(ANIM)].map(e=>e.getAttribute('style'));
   const wasBoard=root.querySelector('.board')?.classList.contains('on');
   const oldView=root.querySelector('.rail')?.dataset.view;
   if(WITH_BG && !root.querySelector('.backdrop')) root.insertAdjacentHTML('afterbegin', backdropHTML());
-  // Layers from back to front: windows and sidebar (.pic), pop-ups (.fx), scoreboard and stats board (.hud), level reveal (.fx2).
+  // Layers from back to front: waiting screen (.waitl), windows and sidebar (.pic), pop-ups (.fx), scoreboard and stats board (.hud), level reveal (.fx2).
   // .fx and .fx2 are created once and never touched again: redrawing or even moving them would restart their animations.
   if(!root.querySelector('.fx')) root.insertAdjacentHTML('beforeend','<div class="stage fx"></div><div class="stage fx2"></div>');
   const fx=root.querySelector('.fx'), tpl=document.createElement('template');
@@ -562,6 +638,7 @@ function patchStage(root){
   if(bd && S.board && !wasBoard){ bd.classList.remove('on'); void bd.offsetWidth; requestAnimationFrame(()=>bd.classList.add('on')); }
   if(oldA!==undefined && oldA!==String(shownScore('A'))) root.querySelector('#sa').classList.add('bump');
   if(oldB!==undefined && oldB!==String(shownScore('B'))) root.querySelector('#sb').classList.add('bump');
+  patchWait(root);
   fitOverlay(root);
   playEvents(root);
 }
@@ -643,6 +720,8 @@ function buildControl(){
         <label class="opt"><span>League</span><input data-k="league"></label>
         ${num('rounds','Rounds',1,5)}${num('minutes','Minutes per level',1,60)}${num('sideSecs','Sidebar seconds (0 = stays)',0,600)}
         <div class="opt"><span>Team tags</span><input data-k="teams.A.tag" maxlength="5"><input data-k="teams.B.tag" maxlength="5"></div>
+        <label class="opt"><span>Waiting screen until the round starts</span><input type="checkbox" id="waitScreen"></label>
+        <label class="opt"><span>3-2-1-GO at the start of a round</span><input type="checkbox" id="countIn"></label>
         <label class="opt"><span>Count this match live in the standings</span><input type="checkbox" id="liveT"></label>
         <div class="opt"><span>Google Sheet</span><input data-k="sheetUrl" style="flex:1"><button data-a="sheet">Reload</button></div>
       </details>
@@ -727,6 +806,8 @@ function buildControl(){
     if(e.key==='Enter' && el.value!==''){ act.death(+el.id.slice(2), +el.value); el.value=''; }
   }));
   app.querySelector('#liveT').addEventListener('change',()=>act.liveTable());
+  app.querySelector('#countIn').addEventListener('change',e=>{ S.countIn=e.target.checked; save(); });
+  app.querySelector('#waitScreen').addEventListener('change',e=>{ S.waitScreen=e.target.checked; save(); });
   app.querySelector('[data-k=sheetUrl]').addEventListener('change',()=>loadSheet());
   app.querySelectorAll('[data-team]').forEach(el=>picker(el,v=>setTeam(el.dataset.team,v)));
   app.querySelectorAll('[data-player]').forEach(el=>picker(el,v=>setPlayer(+el.dataset.player,v)));
@@ -996,7 +1077,7 @@ function syncControl(){
   const tw=twins.filter(l=>norm(l.name)===norm(L.name) && l.id!==String(L.id)).slice(0,4).map(l=>`<button data-a="twin" data-id="${esc(l.id)}">${esc([l.creator&&`by ${l.creator}`,l.place?`#${l.place}`:l.diff].filter(Boolean).join(' · '))}</button>`).join('');
   const tb2=$('#lvTwins'); if(tb2.innerHTML!==tw) tb2.innerHTML=tw;
   $('#bBoard').classList.toggle('on',S.board); ['race','standings','matchday'].forEach(v=>$('#sv-'+v).classList.toggle('on',S.side===v));
-  $('#liveT').checked=S.liveInTable;
+  $('#liveT').checked=S.liveInTable; $('#countIn').checked=S.countIn; $('#waitScreen').checked=S.waitScreen;
   // only says something when something is wrong
   const st=S.sheetStatus||'', ss=$('#sheetStatus');
   ss.textContent = !S.sheetUrl ? 'No Google Sheet linked.' : st.startsWith('err:') ? `Could not load the Google Sheet${S.matches?', showing the last data':''}.` : S.matches&&!thisMatch() ? 'These two teams don’t play each other in the schedule.' : '';
