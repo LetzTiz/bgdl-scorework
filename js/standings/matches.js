@@ -2,6 +2,17 @@
    Standings – match days and match cards
    ========================================================================== */
 
+// Dates of a match day as one range: "15.01. – 21.01.2027". The time of each match is on its card.
+function dateRange(dates) {
+  const days = dates.map(d => {
+    const m = /(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(d), iso = /(\d{4})-(\d{2})-(\d{2})/.exec(d);
+    return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : iso ? iso[0] : '';
+  }).filter(Boolean).sort();
+  if (!days.length) return [...new Set([dates[0], dates[dates.length - 1]])].join(' – ');     // other format: as in the sheet
+  const [y1, m1, d1] = days[0].split('-'), [y2, m2, d2] = days[days.length - 1].split('-'), last = `${d2}.${m2}.${y2}`;
+  return days[0] === days[days.length - 1] ? last : `${d1}.${m1}.${y1 === y2 ? '' : y1} – ${last}`;
+}
+
 function drawMatches(ms) {
   // default: the first match day that is still open (live or not played)
   const days = [...new Set(ms.map(m => m.week))];
@@ -15,7 +26,7 @@ function drawMatches(ms) {
   }).join('');
 
   const list = ms.filter(m => m.week === DAY);
-  const date = [...new Set(list.map(m => m.date).filter(Boolean))].join(', ');
+  const date = dateRange(list.map(m => m.date).filter(Boolean));
   $('#dayTitle').innerHTML = `Match Day ${esc(DAY)}` + (date ? `<small>${esc(date)}</small>` : '');
 
   $('#weeks').innerHTML = list.map(m => {
