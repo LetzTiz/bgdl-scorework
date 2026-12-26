@@ -684,6 +684,8 @@ function buildControl(){
 
       <div class="line four"><button data-a="sv" data-v="standings" id="sv-standings" title="Key T">Standings</button><button data-a="sv" data-v="matchday" id="sv-matchday" title="Key M">Match day</button><button data-a="sv" data-v="race" id="sv-race" title="Key R">Race</button><button id="bBoard" data-a="board" title="Key S">Stats</button></div>
 
+      <div class="line" id="musicLive"></div>
+
       <details><summary>More</summary>
         ${['A','B'].map(t=>`<div class="opt"><span data-tname="${t}"></span><button class="ic" data-a="adj" data-t="${t}" data-d="-1">−</button><button class="ic" data-a="adj" data-t="${t}" data-d="1">+</button></div>`).join('')}
         <div class="line"><input id="cT" placeholder="Title" style="flex:1"><input id="cX" placeholder="Message" style="flex:1.6"><button id="cGo">Show</button></div>
@@ -711,6 +713,9 @@ function buildControl(){
         <div class="logos" data-logos="${t}" hidden><button data-a="logo" data-t="${t}" data-v="stream"><i></i>Stream</button><button data-a="logo" data-t="${t}" data-v="normal"><i></i>Normal</button><label title="Upload a logo"><i>+</i>Upload<input class="logoin" type="file" accept="image/*" data-logoin="${t}"></label></div>${player(k*2)}${player(k*2+1)}
       </div>`).join('')}
       <p class="warn" id="sheetStatus" hidden></p>
+
+      <h3>Music</h3>
+      <div id="musicSetup"></div>
 
       <h3>Level</h3>
       <div class="line"><div class="lvimg" id="lvImg"></div><div class="grow"><input data-k="level.name" placeholder="Level name or ID" list="levels" autocomplete="off"><datalist id="levels"></datalist><p id="lvInfo"></p><div id="lvTwins"></div></div><button class="ic" data-edit title="Fill in by hand">✎</button></div>
@@ -805,6 +810,7 @@ function buildControl(){
   app.querySelectorAll('input[id^=pc]').forEach(el=>el.addEventListener('keydown',e=>{
     if(e.key==='Enter' && el.value!==''){ act.death(+el.id.slice(2), +el.value); el.value=''; }
   }));
+  Music.panel(app.querySelector('#musicSetup'),app.querySelector('#musicLive'));
   app.querySelector('#liveT').addEventListener('change',()=>act.liveTable());
   app.querySelector('#countIn').addEventListener('change',e=>{ S.countIn=e.target.checked; save(); });
   app.querySelector('#waitScreen').addEventListener('change',e=>{ S.waitScreen=e.target.checked; save(); });
@@ -1089,6 +1095,7 @@ if(MODE==='overlay'){
   const born=Date.now(), sign=()=>{ try{ localStorage.setItem('gdleague-on-match',String(Date.now())); if(+localStorage.getItem('gdleague-reload')>born) location.reload(); }catch(e){} };
   sign(); setInterval(sign,2000); addEventListener('pagehide',()=>{ try{ localStorage.removeItem('gdleague-on-match'); }catch(e){} });
 }
+window.MUSIC = MODE==='overlay' ? Music.scene(()=>!!waitView()||counting(), ()=>document.querySelector('.waitl')) : null;      // while waiting, until GO
 window.GDL = { act, get state(){ return S; }, save, timeLeft };   // for scripts that drive the overlay from outside
 render();
 tick();

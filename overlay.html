@@ -10,6 +10,7 @@
 </script>
 <link rel="stylesheet" href="css/overlay.css">
 <link rel="stylesheet" href="css/match.css">
+<link rel="stylesheet" href="css/music.css">
 </head>
 <body>
 <div id="app"></div>
@@ -26,7 +27,7 @@
       app.querySelector('b').textContent = title; app.querySelector('code').textContent = detail;
       app.querySelector('#bootReload').onclick = function () { location.reload(); };
       app.querySelector('#bootReset').onclick = function () {
-        try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('gdleague-') === 0) localStorage.removeItem(k); }); } catch (e) {}
+        try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('gdleague-') === 0 && k !== 'gdleague-music') localStorage.removeItem(k); }); } catch (e) {}
         location.reload();
       };
     }
@@ -42,6 +43,7 @@
 <script src="config.js"></script>
 <script src="js/sheet.js"></script>
 <script src="js/waiting.js"></script>
+<script src="js/music.js"></script>
 <script src="js/overlay.js"></script>
 </body>
 </html>
