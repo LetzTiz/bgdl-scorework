@@ -167,6 +167,17 @@
 @keyframes shake { 0% { translate: -14px 6px } 20% { translate: 12px -7px } 40% { translate: -9px -4px } 60% { translate: 7px 5px } 80% { translate: -4px 2px } 100% { translate: 0 0 } }
 .hit.out .bar { transition: transform .35s ease-in, opacity .35s; transform: translateX(110%); animation: none } .hit.out.left .bar { transform: translateX(-110%) }
 
+/* ---------- waiting screen: until the round starts, in the place of the game windows ---------- */
+.waitl { display: none; background: radial-gradient(1100px 620px at 50% 46%, #8a3a0e, transparent 72%), linear-gradient(115deg, #7a3209, #3a1204 55%, #1c0701) }
+.waiting .waitl { display: block } .waiting .frame, .waiting .tug { display: none }
+.wpic { position: absolute; inset: 0; background: center/cover no-repeat; opacity: .55 }
+.wpic[style*=url]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(14,4,1,.85), rgba(14,4,1,.45)) }
+.wtext { position: absolute; left: 0; right: 0; top: 262px; text-align: center; text-transform: uppercase; white-space: nowrap }
+.wtext > * { display: block; animation: rise1 .6s cubic-bezier(.14,.86,.2,1) both } .wtext { overflow: hidden; padding: 0 40px 10px }
+.stage .wtext small { font-size: 74px; line-height: 1.1; color: var(--bright); letter-spacing: .02em } .wtext b { line-height: 1.15; animation-delay: .07s }
+.wtext span { font-size: 62px; line-height: 1.15; color: rgba(255,255,255,.86); text-transform: none; animation-delay: .14s }
+.waitl canvas { position: absolute; left: 0; bottom: 0; width: 1920px; height: 420px }
+
 /* 3 - 2 - 1 - GO */
 .count { position: absolute; inset: 0; clip-path: path(evenodd, 'M64 162H1856V1080H64Z'); background: rgba(16,4,1,.62); animation: fade .25s ease-out both; transition: background .3s }
 .count.go { background: rgba(16,4,1,0) }

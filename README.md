@@ -15,7 +15,7 @@ config.js               settings: league name, sheet link, tabs, divisions  <- e
 js/
   sheet.js              loads and reads the Google Sheet (used by both pages)
   overlay.js            match scene and control panel: scores, timer, pop-ups
-  sfx.js                sound effects of the match scene
+  waiting.js            running cube on the waiting screen of the match scene
   scene.js              shared code of the OBS scenes (teams, logos, shared countdown)
   starting.js           Starting Soon scene
   casters.js            Casters scene
@@ -112,11 +112,10 @@ is up. Then check the best % of the others and press "End round".
 "Time's up" (6 s), the round result and, after the last round, the match result (7 s each) play full screen on their own. The
 winner gets the crown, the other team shrinks into the dark. The score at the top counts up when the result has gone.
 
-During the round: "Start" counts 3-2-1-GO first (only at the beginning of a round). Who takes the lead (from 20 %) gets a band over the
-window, whoever dies from 80 % on a big "So close". The bar under the scoreboard shows the points both teams would get if the round
-ended now. The last minute is announced, the last ten seconds are counted. The match scene also has sound effects: volume (0 = off) and
-3-2-1-GO are under Setup > More. The sound comes out of your speakers and is in the stream through "Desktop Audio"; with "Control audio
-via OBS" in the browser source it gets its own fader instead.
+Course of a round: the match scene waits for the level ("Waiting for the level"), "Reveal level" shows it and it stays on screen
+("Get ready"), "Start" opens the game windows and counts 3-2-1-GO. The waiting screen and 3-2-1-GO can be switched off under Setup > More.
+Who takes the lead (from 20 %) gets a band over the window, whoever dies from 80 % on a big "So close". The bar under the scoreboard shows
+the points both teams would get if the round ended now. The last minute is announced, the last ten seconds are counted.
 
 The sidebar (standings, match day) slides in and leaves again after 12 seconds; the time can be changed in the control panel.
 Keep the control panel open during the match: it reads the sheet and notices when the time is up.

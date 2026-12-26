@@ -31,7 +31,8 @@ const DEFAULT = {
   side: 'off',            // sidebar that slides in on the right: standings | matchday | race | off
   sideSecs: 12,           // it leaves again after this many seconds (0 = stays)
   sideUntil: 0,
-  sound: 60,              // volume of the sound effects, 0 = off
+  started: false,         // the round has started (Start was pressed)
+  waitScreen: true,       // waiting screen instead of the game windows until the round starts
   countIn: true,          // 3-2-1-GO when a round starts
   normalLogos: {},        // teams that use the normal logo instead of the one cut out for the stream {slug: 1}
   roster: [],             // players of both teams from the Roster tab
@@ -171,12 +172,12 @@ function tick(){
 let leftBefore=Infinity;
 function lastSeconds(){
   const left=timeLeft(), run=S.timer.end && !counting() && left>0, n=Math.ceil(left), fx=document.querySelector('#app .fx');
-  if(run && leftBefore>60 && left<=60 && leftBefore<62) showEvent({kind:'drop',cls:'red',text:'Final minute',sound:'final'});
+  if(run && leftBefore>60 && left<=60 && leftBefore<62) showEvent({kind:'drop',cls:'red',text:'Final minute'});
   leftBefore = run ? left : Infinity;
   document.body.classList.toggle('last10', !!run && n<=10);
   const el=document.querySelector('.last');
   if(!run || n>10){ el && el.remove(); return; }
-  if(fx && el?.dataset.n!==String(n)){ el && el.remove(); fx.insertAdjacentHTML('beforeend',`<div class="last" data-n="${n}"><b>${n}</b></div>`); sfx('last'); }
+  if(fx && el?.dataset.n!==String(n)){ el && el.remove(); fx.insertAdjacentHTML('beforeend',`<div class="last" data-n="${n}"><b>${n}</b></div>`); }
 }
 
 /* ---------- league data (Google Sheet, Schedule tab) ----------
@@ -356,8 +357,6 @@ function playEvents(root){
 }
 function showEvent(ev){
   const fx = document.querySelector('#app .fx'); if(!fx) return;
-  sfx(ev.sound||({toast:'best'})[ev.kind]||ev.kind);
-  if(ev.kind==='sound') return;
   if(ev.kind==='count') return showCount(document.querySelector('#app .fx2'));
   if(ev.kind==='undo'){ fx.parentNode.querySelectorAll('.win,.reveal').forEach(o=>o.remove()); return; }
   if(FULL[ev.kind]){ setTimeout(()=>fx.querySelectorAll('.win,.drop').forEach(o=>o.remove()), 600); return FULL[ev.kind](ev, fx.parentNode.querySelector('.fx2')); }
@@ -466,18 +465,44 @@ function showResult(ev, layer){
   el.style.setProperty('--a',S.teams.A.color); el.style.setProperty('--b',S.teams.B.color);
 }
 function push(ev){ ev.id = (S.events.length ? S.events[S.events.length-1].id : 0) + 1; ev.t = Date.now(); S.events.push(ev); }
+/* ---------- waiting screen ----------
+   Until the round starts, a full screen takes the place of the game windows: "Waiting for the level" with the running cube, after the
+   reveal the level. Start opens the match. It lies behind the sidebar and the scoreboard, those can be shown as always. */
+function waitView(){                                // '' = match, 'level' = waiting for the level, 'ready' = level is known
+  if(!S.waitScreen || S.started || S.roundOver || S.timer.end || S.players.some(p=>p.best||p.done)) return '';
+  return S.level.revealed && Date.now()-(S.level.at||0)>800 ? 'ready' : 'level';
+}
+function patchWait(root){
+  if(!root.querySelector('.waitl')){
+    root.querySelector('.pic').insertAdjacentHTML('beforebegin','<div class="stage waitl"><div class="wpic"></div><div class="wtext"></div><canvas width="1920" height="420"></canvas></div>');
+    root.run=runner(root.querySelector('.waitl canvas'));
+  }
+  const want=waitView(), show=()=>{ const v=waitView(), L=S.level, el=root.querySelector('.waitl'), name=L.name||'???';
+    const html = v==='ready' ? `<small>Get ready</small><b style="font-size:${fitSize(name,300,1640)}px">${esc(name)}</b>${L.creator?`<span>by ${esc(L.creator)}</span>`:''}`
+      : v ? `<small>Round ${S.round}</small><b style="font-size:224px">Waiting for the level</b>` : root.waitHTML||'';
+    root.waitNow=v; root.classList.toggle('waiting',!!v); root.run(!!v);
+    if(html!==root.waitHTML) el.querySelector('.wtext').innerHTML=root.waitHTML=html;      // only when it changes, so its entrance doesn't start again
+    const pic=v==='ready'&&L.img?`url("${L.img}")`:''; if(el.dataset.pic!==pic){ el.dataset.pic=pic; el.querySelector('.wpic').style.backgroundImage=pic; } };
+  if(root.waitNow===undefined || !want===!root.waitNow){ show(); return; }
+  if(root.waitMove) return;                         // between match and waiting screen: the bands run over the picture, behind them it changes
+  root.waitMove=true;
+  root.querySelector('.fx2').insertAdjacentHTML('beforeend',`<div class="reveal wipe" style="--end:0s"><div class="bands exit">${BANDS}</div></div>`);
+  setTimeout(show,650); setTimeout(()=>{ root.waitMove=false; root.querySelector('.wipe')?.remove(); patchWait(root); },1250);
+}
+
 /* 3 - 2 - 1 - GO over the dark windows, in time with the clock */
 const COUNT_MS = 3500;
 function showCount(layer){
   if(!layer || !S.timer.end) return;
   layer.querySelectorAll('.count').forEach(o=>o.remove());
-  const el=document.createElement('div'), go=S.timer.end-S.timer.left*1000; el.className='count'; layer.appendChild(el);
+  const el=document.createElement('div'), go=S.timer.end-S.timer.left*1000; el.className='count'; el.hidden=true; layer.prepend(el);
   let last=null;
   const step=()=>{
     if(!el.isConnected) return;
     const wait=go-Date.now(), n=wait>0?Math.min(3,Math.ceil(wait/1000)):0;
     if(!S.timer.end || wait<-1500) return el.remove();     // paused, or over
-    if(wait<=3050 && n!==last){ last=n; el.classList.toggle('go',!n); el.innerHTML=`<div><b>${n||'Go!'}</b></div>`; sfx(n?'count':'go'); }
+    if(wait<=3400) el.hidden=false;
+    if(wait<=3050 && n!==last){ last=n; el.classList.toggle('go',!n); el.innerHTML=`<div><b>${n||'Go!'}</b></div>`; }
     setTimeout(step,30);
   };
   step();
@@ -491,7 +516,7 @@ function flashDead(i){
 
 /* ---------- actions ---------- */
 function freshPlayers(){ S.players.forEach(p=>Object.assign(p,{cur:0,best:0,bestT:0,bestAt:0,done:false,doneAt:0,undo:null})); }
-function freshTimer(){ S.timer={left:S.minutes*60,end:0}; }
+function freshTimer(){ S.timer={left:S.minutes*60,end:0}; S.started=false; }
 const RESULT_MS = 7000;                            // how long a result is on screen; the scoreboard counts up when it has gone
 const beaten = () => S.players.some(p=>p.done);     // somebody beat the level: the round has stopped
 const act = {
@@ -523,10 +548,10 @@ const act = {
     push({kind:'win',p:i,sec}); save();
   },
   timer(){                                   // start / pause
-    if(S.timer.end) S.timer={left:timeLeft(),end:0};
+    if(S.timer.end){ if(counting()) S.started=false; S.timer={left:timeLeft(),end:0}; }
     else if(S.timer.left>0 && !beaten() && !S.roundOver){
-      const count = S.countIn && S.timer.left===S.minutes*60 && S.players.every(p=>!p.best);      // only at the start of a round
-      S.timer={left:S.timer.left,end:Date.now()+S.timer.left*1000+(count?COUNT_MS:0)};
+      const count = S.countIn && !S.started && S.players.every(p=>!p.best), ms = waitView() ? COUNT_MS+800 : COUNT_MS;      // only at the start of a round
+      S.started=true; S.timer={left:S.timer.left,end:Date.now()+S.timer.left*1000+(count?ms:0)};
       if(count){ S.side='off'; S.board=false; push({kind:'count'}); }
     }
     save();
@@ -591,7 +616,7 @@ function patchStage(root){
   const wasBoard=root.querySelector('.board')?.classList.contains('on');
   const oldView=root.querySelector('.rail')?.dataset.view;
   if(WITH_BG && !root.querySelector('.backdrop')) root.insertAdjacentHTML('afterbegin', backdropHTML());
-  // Layers from back to front: windows and sidebar (.pic), pop-ups (.fx), scoreboard and stats board (.hud), level reveal (.fx2).
+  // Layers from back to front: waiting screen (.waitl), windows and sidebar (.pic), pop-ups (.fx), scoreboard and stats board (.hud), level reveal (.fx2).
   // .fx and .fx2 are created once and never touched again: redrawing or even moving them would restart their animations.
   if(!root.querySelector('.fx')) root.insertAdjacentHTML('beforeend','<div class="stage fx"></div><div class="stage fx2"></div>');
   const fx=root.querySelector('.fx'), tpl=document.createElement('template');
@@ -613,6 +638,7 @@ function patchStage(root){
   if(bd && S.board && !wasBoard){ bd.classList.remove('on'); void bd.offsetWidth; requestAnimationFrame(()=>bd.classList.add('on')); }
   if(oldA!==undefined && oldA!==String(shownScore('A'))) root.querySelector('#sa').classList.add('bump');
   if(oldB!==undefined && oldB!==String(shownScore('B'))) root.querySelector('#sb').classList.add('bump');
+  patchWait(root);
   fitOverlay(root);
   playEvents(root);
 }
@@ -694,7 +720,7 @@ function buildControl(){
         <label class="opt"><span>League</span><input data-k="league"></label>
         ${num('rounds','Rounds',1,5)}${num('minutes','Minutes per level',1,60)}${num('sideSecs','Sidebar seconds (0 = stays)',0,600)}
         <div class="opt"><span>Team tags</span><input data-k="teams.A.tag" maxlength="5"><input data-k="teams.B.tag" maxlength="5"></div>
-        <label class="opt"><span>Sound effects</span><input type="range" min="0" max="100" step="5" data-k="sound"></label>
+        <label class="opt"><span>Waiting screen until the round starts</span><input type="checkbox" id="waitScreen"></label>
         <label class="opt"><span>3-2-1-GO at the start of a round</span><input type="checkbox" id="countIn"></label>
         <label class="opt"><span>Count this match live in the standings</span><input type="checkbox" id="liveT"></label>
         <div class="opt"><span>Google Sheet</span><input data-k="sheetUrl" style="flex:1"><button data-a="sheet">Reload</button></div>
@@ -781,7 +807,7 @@ function buildControl(){
   }));
   app.querySelector('#liveT').addEventListener('change',()=>act.liveTable());
   app.querySelector('#countIn').addEventListener('change',e=>{ S.countIn=e.target.checked; save(); });
-  app.querySelector('[data-k=sound]').addEventListener('change',()=>{ push({kind:'sound',sound:'lead'}); save(); });      // plays one, to hear how loud it is
+  app.querySelector('#waitScreen').addEventListener('change',e=>{ S.waitScreen=e.target.checked; save(); });
   app.querySelector('[data-k=sheetUrl]').addEventListener('change',()=>loadSheet());
   app.querySelectorAll('[data-team]').forEach(el=>picker(el,v=>setTeam(el.dataset.team,v)));
   app.querySelectorAll('[data-player]').forEach(el=>picker(el,v=>setPlayer(+el.dataset.player,v)));
@@ -1051,7 +1077,7 @@ function syncControl(){
   const tw=twins.filter(l=>norm(l.name)===norm(L.name) && l.id!==String(L.id)).slice(0,4).map(l=>`<button data-a="twin" data-id="${esc(l.id)}">${esc([l.creator&&`by ${l.creator}`,l.place?`#${l.place}`:l.diff].filter(Boolean).join(' · '))}</button>`).join('');
   const tb2=$('#lvTwins'); if(tb2.innerHTML!==tw) tb2.innerHTML=tw;
   $('#bBoard').classList.toggle('on',S.board); ['race','standings','matchday'].forEach(v=>$('#sv-'+v).classList.toggle('on',S.side===v));
-  $('#liveT').checked=S.liveInTable; $('#countIn').checked=S.countIn;
+  $('#liveT').checked=S.liveInTable; $('#countIn').checked=S.countIn; $('#waitScreen').checked=S.waitScreen;
   // only says something when something is wrong
   const st=S.sheetStatus||'', ss=$('#sheetStatus');
   ss.textContent = !S.sheetUrl ? 'No Google Sheet linked.' : st.startsWith('err:') ? `Could not load the Google Sheet${S.matches?', showing the last data':''}.` : S.matches&&!thisMatch() ? 'These two teams don’t play each other in the schedule.' : '';
