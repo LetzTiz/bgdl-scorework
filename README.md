@@ -8,6 +8,7 @@ Standings website and OBS overlay for the Beans GD League. Data comes from the l
 index.html              standings website (Gold League / Silver League)
 overlay.html            OBS scene "Match" (#overlay) and the control panel (#control)
 starting.html           OBS scene "Starting Soon": both logos, countdown, chat frame
+chat.html               YouTube live chat for the chat frame, opens the stream from the control panel
 players.html            OBS scene "Players": who plays today (picture, name, country, hardest)
 casters.html            OBS scene "Casters": Discord call frame, corner countdown
 config.js               settings: league name, sheet link, tabs, divisions  <- edit this
@@ -45,8 +46,10 @@ logos/                  team logos, e.g. requiem-aeternam.png
 stinger/
   bgdl-stinger.webm     stinger transition for OBS (transparent, GD cube jump)
   stinger.html          its source; open it to watch the animation
+functions/              find-level.js: search for levels that are not on AREDL, runs on Cloudflare by itself
 levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
-obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started
+obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started;
+                        youtube-chat.css: look of the YouTube chat in OBS
 players/                player pictures, e.g. player-one.png (optional)
 fonts/                  BGDL Condensed, the font of the OBS scenes (narrower Anton, free, OFL);
                         Inter and Chakra Petch for the control panel (free, OFL)
@@ -95,9 +98,10 @@ it is refreshed. `obs/auto-refresh.lua` does that by itself 5, 20 and 60 seconds
 Install it once: download the file, keep it in a fixed place, then OBS > Tools > Scripts > + > choose the file. It also has a button
 "Refresh all now".
 
-Level reveal: type the level name in the control panel. The GD level ID, creator and AREDL place come from the AREDL API,
-the picture from Level Thumbnails (levelthumbs.prevter.me) or, if there is none, from the verification video. The panel shows
-the picture that was found. Own pictures: paste a link under ✎, or put `levels/<name>.jpg` into the project ("Sonic Wave" -> `levels/sonic-wave.jpg`).
+Level reveal: type the level name or the level ID in the control panel. Extreme demons come from the AREDL API with their place,
+every other level from GDHistory (history.geometrydash.eu) through `functions/find-level.js`. If several levels have the same name,
+the one on AREDL wins, then the most downloaded rated demon; buttons under the field switch to the others. The picture comes from
+Level Thumbnails (levelthumbs.prevter.me) or, if there is none, from the verification video. The panel shows the picture that was found. Own pictures: paste a link under ✎, or put `levels/<name>.jpg` into the project ("Sonic Wave" -> `levels/sonic-wave.jpg`).
 If nothing is found, type the ID by hand under ✎; the reveal also works without a picture. "Reveal level" plays it (8 seconds).
 
 Timer: 15 minutes per level, start and pause it with the button or the key P.
@@ -125,7 +129,9 @@ Browser source (1920×1080): `https://bgdl-standings.pages.dev/starting`
 - The heading (e.g. Gold League / Matchday 3) and the table positions come from the sheet;
   `&heading=...&sub=...` sets them by hand, `&chat=0` hides the chat frame
 - `&a=Team&b=Team` sets the teams; otherwise they come from the overlay control panel
-- Put your chat (e.g. the Twitch/YouTube popout chat as a browser source) on top of the chat frame
+- YouTube chat: add a second Browser source **above** it, 584×210, at x 668, y 792: `https://bgdl-standings.pages.dev/chat`.
+  Switch on "Shutdown source when not visible" and paste `obs/youtube-chat.css` into "Custom CSS". For every stream, paste its link
+  into the control panel (Setup > Live chat) before the scene is shown. If the scene is already visible, hide the source and show it again.
 
 ## Casters scene (Discord call) in OBS
 1. New scene "Casters". Add a Browser source (1920×1080):

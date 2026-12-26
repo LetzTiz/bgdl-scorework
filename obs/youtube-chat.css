@@ -1,0 +1,12 @@
+/* Custom CSS for the live chat source in OBS: only the messages, no background.
+   If the chat shows up as dots, use #1c0701 instead of transparent. */
+html, body, yt-live-chat-app, yt-live-chat-renderer { background: transparent !important; }
+yt-live-chat-header-renderer, yt-live-chat-ticker-renderer, yt-live-chat-message-input-renderer,
+yt-live-chat-restricted-participation-renderer, yt-live-chat-viewer-engagement-message-renderer,
+#panel-pages { display: none !important; }
+yt-live-chat-text-message-renderer #author-name, yt-live-chat-text-message-renderer #message {
+  color: #fff !important; font-size: 20px !important; line-height: 26px !important;
+}
+yt-live-chat-text-message-renderer #author-name { opacity: .7; }
+* { scrollbar-width: none !important; }
+*::-webkit-scrollbar { display: none !important; }
