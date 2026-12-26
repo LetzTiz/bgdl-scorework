@@ -109,7 +109,13 @@ html.mode-control,body.mode-control{background:#070910;overflow-y:auto;height:au
 .ctl .pick{display:flex;flex:1;min-width:0}
 .ctl .pick>*{flex:1}
 .ctl .logoin{display:none}
-.ctl .logobtn{width:34px;height:34px;border-radius:6px;background:#0f1426 center/contain no-repeat;cursor:pointer;flex:none}
+.ctl .logobtn,.ctl .logobtn:hover{width:34px;height:34px;padding:0;border-radius:6px;background:#0f1426 center/contain no-repeat;flex:none}
+.ctl .logobtn:hover{border-color:#7284e0}
+.ctl .logos{display:flex;gap:6px;margin-top:6px}
+.ctl .logos>*{flex:0 0 76px;height:auto;padding:4px 4px 5px;border-radius:6px;background:#1d2440;border:1px solid transparent;font:500 12px var(--ui);color:var(--mut);text-align:center;cursor:pointer}
+.ctl .logos>*:hover{background:#27305a}
+.ctl .logos>.on{border-color:#7284e0;background:#1d2440;color:var(--txt)}
+.ctl .logos i{display:flex;align-items:center;justify-content:center;height:56px;margin-bottom:4px;border-radius:4px;background:#3a1504 center/contain no-repeat;background-origin:content-box;padding:3px;font:400 22px var(--ui);color:var(--mut)}
 .ctl .lvimg{width:104px;height:59px;border-radius:6px;background:#0f1426 center/cover no-repeat;flex:none}
 .ctl #lvInfo{min-height:18px;margin-top:3px}
 .ctl #lvTwins{display:flex;flex-wrap:wrap;gap:5px}

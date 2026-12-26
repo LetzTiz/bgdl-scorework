@@ -31,6 +31,7 @@ const DEFAULT = {
   side: 'off',            // sidebar that slides in on the right: standings | matchday | race | off
   sideSecs: 12,           // it leaves again after this many seconds (0 = stays)
   sideUntil: 0,
+  normalLogos: {},        // teams that use the normal logo instead of the one cut out for the stream {slug: 1}
   roster: [],             // players of both teams from the Roster tab
   sheetUrl: (typeof CONFIG !== 'undefined' && CONFIG.sheetUrl) || '',
   matches: null, division: '', sheetStatus: '', liveInTable: true,
@@ -104,23 +105,29 @@ function total(t){ return S.results.reduce((s,r)=>s+r[t],0) + (S.adj[t]||0); }
 const ord = n => n==='–' ? '–' : n + (['th','st','nd','rd'][(n%100>10&&n%100<14)?0:(n%10<4?n%10:0)]);
 
 /* ---------- team logos ----------
-   uploaded in the control panel, otherwise logos/stream/<team>.png (cut out, only for the stream),
-   otherwise logos/<team>.png/.webp/… (same names as on the standings page) */
-const LOGOS = {};   // file -> working link, '' while searching or if there is none
+   uploaded in the control panel, otherwise one of the two files, chosen per team in the control panel (S.normalLogos):
+   logos/stream/<team>.png (cut out, only for the stream) or logos/<team>.png/.webp/… (same as on the standings page).
+   If there is only one of them, that one. */
+const LOGOS = {};   // folder/name -> working link, '' while searching, null if there is none
 const slug = n => norm(n).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/['’`´]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-function logoOf(name, dir='logos'){
-  if(!slug(name)) return '';
+function pictureOf(name, dir){
+  if(!slug(name)) return null;
   const k = dir+'/'+slug(name);
   if(LOGOS[k]===undefined){
     LOGOS[k]='';
     // "S.A.Y.O Kings": first s-a-y-o-kings, then sayo-kings (same as on the standings page)
-    const names=[...new Set([slug(name),slug(String(name).replace(/\./g,''))])];
-    const files=[...(dir==='logos'?names.map(n=>`logos/stream/${n}.png`):[]), ...names.flatMap(n=>['png','webp','gif','jpg','jpeg','svg'].map(t=>`${dir}/${n}.${t}`))];
-    const next = i => { if(i>=files.length) return; const img=new Image(), src=files[i];
+    const names=[...new Set([slug(name),slug(String(name).replace(/\./g,''))])], types=dir==='logos/stream'?['png']:['png','webp','gif','jpg','jpeg','svg'];
+    const files=names.flatMap(n=>types.map(t=>`${dir}/${n}.${t}`));
+    const next = i => { if(i>=files.length){ LOGOS[k]=null; return render(); } const img=new Image(), src=files[i];
       img.onload=()=>{ LOGOS[k]=src; render(); }; img.onerror=()=>next(i+1); img.src=src; };
     next(0);
   }
   return LOGOS[k];
+}
+const usesNormal = name => !!S.normalLogos[slug(name)];
+function logoOf(name){
+  const [first,second]=usesNormal(name)?['logos','logos/stream']:['logos/stream','logos'], src=pictureOf(name,first);
+  return (src===null ? pictureOf(name,second) : src) || '';
 }
 const teamLogo = t => S.teams[t].logo || logoOf(S.teams[t].name);
 const logoImg = (src, cls) => src ? `<img class="${cls||'logo'}" src="${src}" alt="">` : '';
@@ -132,7 +139,7 @@ const teamVars = t => `--tc:${tc(t)};--on:${onColor(tc(t))}`;
    uploaded in the control panel, otherwise players/<name>.png/.webp/… */
 function avatar(p, cls){
   const ini = esc((p.name||'?').replace(/[^A-Za-z0-9ÄÖÜäöü]/g,' ').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase()||'?');
-  const src = p.avatar || logoOf(p.name,'players');
+  const src = p.avatar || pictureOf(p.name,'players');
   return src ? `<img class="av ${cls||''}" src="${src}" alt="">` : `<div class="av ini ${cls||''}" style="background:${tc(p.team)};color:${onColor(tc(p.team))}">${ini}</div>`;
 }
 /* ---------- timer ---------- */
@@ -347,7 +354,7 @@ function showEvent(ev){
     if(ev.kind==='win') fx.querySelectorAll('.toast').forEach(o=>o.remove());
     if(ev.kind==='win'){          // level beaten: winner's window in gold, card in the team mate's window, opponents dark
       const p = S.players[ev.p], at = i => `left:${FRAMES[i][0]}px;top:${FRAMES[i][1]}px`;
-      const mate = ev.p^1, others = [0,1,2,3].filter(i=>i!==ev.p&&i!==mate), pic = p.avatar || logoOf(p.name,'players');
+      const mate = ev.p^1, others = [0,1,2,3].filter(i=>i!==ev.p&&i!==mate), pic = p.avatar || pictureOf(p.name,'players');
       const time = ev.sec>=60 ? [mmss(ev.sec),'min'] : [Math.max(1,Math.round(ev.sec)),'sec'];
       el.className = 'win'; el.style.cssText = teamVars(p.team);
       el.innerHTML = others.map(i=>`<div class="dim" style="${at(i)}"></div>`).join('')+
@@ -620,10 +627,11 @@ function buildControl(){
       ${['A','B'].map((t,k)=>`
       <div class="team" data-side="${t}">
         <div class="line">
-          <label class="logobtn" data-logo="${t}" title="Upload a logo"><input class="logoin" type="file" accept="image/*" data-logoin="${t}"></label>
+          <button class="logobtn" data-logo="${t}" title="Choose the logo"></button>
           <span class="pick"><select data-team="${t}" title="Team"></select><input placeholder="Team name" hidden></span>
           <input type="color" data-k="teams.${t}.color" title="Colour">
-        </div>${player(k*2)}${player(k*2+1)}
+        </div>
+        <div class="logos" data-logos="${t}" hidden><button data-a="logo" data-t="${t}" data-v="stream"><i></i>Stream</button><button data-a="logo" data-t="${t}" data-v="normal"><i></i>Normal</button><label title="Upload a logo"><i>+</i>Upload<input class="logoin" type="file" accept="image/*" data-logoin="${t}"></label></div>${player(k*2)}${player(k*2+1)}
       </div>`).join('')}
       <p class="warn" id="sheetStatus" hidden></p>
 
@@ -674,6 +682,7 @@ function buildControl(){
     else if(a==='startIn') setStart(Date.now()+b.dataset.d*60000);
     else if(a==='startAdd') setStart(startTime()+b.dataset.d*60000);
     else if(a==='startClear') setStart(0);
+    else if(a==='logo'){ const T=S.teams[b.dataset.t], n=slug(T.name); T.logo=''; if(b.dataset.v==='normal') S.normalLogos[n]=1; else delete S.normalLogos[n]; save(); }
     else if(a==='chatClear'){ app.querySelector('#ytLink').value=''; typedChat(); }
     else if(a==='twin'){ S.level.id=b.dataset.id; S.level.hand={}; findLevel(false); }
     else if(act[a]) act[a]();
@@ -683,6 +692,7 @@ function buildControl(){
   showStart(); setInterval(showStart,250);
   app.querySelector('#cGo').onclick=()=>{ const x=app.querySelector('#cX').value.trim(); if(!x) return;
     act.custom(app.querySelector('#cT').value.trim()||'ANNOUNCEMENT', x); };
+  app.querySelectorAll('[data-logo]').forEach(b=>b.addEventListener('click',()=>{ const l=app.querySelector(`[data-logos="${b.dataset.logo}"]`); l.hidden=!l.hidden; syncControl(); }));
   app.querySelectorAll('[data-logoin]').forEach(inp=>inp.addEventListener('change',()=>{
     const f=inp.files[0]; if(!f) return; const t=inp.dataset.logoin;
     const img=new Image(); img.onload=()=>{ const c=document.createElement('canvas'); const s=Math.min(1,200/Math.max(img.width,img.height));
@@ -962,10 +972,15 @@ function syncControl(){
     const T=S.teams[t], lg=teamLogo(t), mark=$(`[data-mark="${t}"]`);
     $('#c'+t).textContent=total(t); $(`[data-side="${t}"]`).style.setProperty('--tc',tc(t)); $(`[data-tname="${t}"]`).textContent=`Score ${T.name}`;
     mark.textContent=lg?'':T.tag; mark.title=T.name; mark.style.backgroundImage=$(`[data-logo="${t}"]`).style.backgroundImage=lg?`url("${lg}")`:'';
+    const row=$(`[data-logos="${t}"]`);              // the logos to choose from; not loaded before the row is open
+    if(!row.hidden){
+      const st=pictureOf(T.name,'logos/stream'), nm=pictureOf(T.name,'logos'), use=T.logo?2:!st||usesNormal(T.name)&&nm?1:0;
+      [st,nm,T.logo].forEach((src,i)=>{ const el=row.children[i], pic=el.querySelector('i'); pic.style.backgroundImage=src?`url("${src}")`:''; el.classList.toggle('on',i===use&&!!src); if(i<2) el.hidden=src===null; else pic.textContent=src?'':'+'; });
+    }
     fillPicker($(`[data-team="${t}"]`),groups,T.name,S.teams[t==='A'?'B':'A'].name);
   });
   S.players.forEach((p,i)=>{
-    const pic=p.avatar||logoOf(p.name,'players'), ab=$(`[data-av="${i}"]`), lp=$(`[data-lp="${i}"]`), ok=lp.querySelector('[data-a=complete]');
+    const pic=p.avatar||pictureOf(p.name,'players'), ab=$(`[data-av="${i}"]`), lp=$(`[data-lp="${i}"]`), ok=lp.querySelector('[data-a=complete]');
     fillPicker($(`[data-player="${i}"]`),[['',(S.roster||[]).filter(r=>norm(r.team)===norm(S.teams[p.team].name)).map(r=>r.player)]],p.name);
     ab.style.backgroundImage=pic?`url("${pic}")`:''; ab.classList.toggle('has',!!pic); $(`[data-a=avdel][data-i="${i}"]`).disabled=!p.avatar;
     lp.style.setProperty('--tc',tc(p.team)); lp.querySelector('.nm').textContent=p.name;
