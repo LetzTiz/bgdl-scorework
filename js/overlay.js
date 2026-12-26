@@ -177,7 +177,7 @@ function computeTable(matches, extra){
   (matches||[]).forEach(m=>{ team(m.t1); team(m.t2); if(m.s1!==null && (m.done||m.live)) add(m); });
   if(extra) add(extra);
   const rows=[...T.values()]; rows.forEach(r=>r.diff=r.pf-r.pa);
-  rows.sort((x,y)=>y.pts-x.pts||y.diff-x.diff||y.pf-x.pf||x.name.localeCompare(y.name));
+  rows.sort((x,y)=>y.pts-x.pts||y.diff-x.diff||y.pf-x.pf||bySeed(S.seeds,x.name,y.name));
   rows.forEach((r,i)=>r.rank=i+1); return rows;
 }
 function thisMatch(){ // the schedule row of the match on stream
@@ -866,7 +866,7 @@ function fromRoster(p){
 
 /* The control panel loads the sheet (every division and the Roster tab) and shares what the match needs with the overlay.
    The last copy is kept, so the lists are there right away and also when Google can't be reached. */
-let sheetData=null;                                // {divs:[{name, ms:[matches]}], roster:[{team,slot,player,country,hardest}]}
+let sheetData=null;                                // {divs:[{name, ms:[matches]}], roster:[{team,slot,player,country,hardest}], seeds:{team: number}}
 try{ sheetData=JSON.parse(localStorage.getItem('gdleague-sheet')); }catch(e){}
 async function loadSheet(){
   if(!S.sheetUrl){ sheetData=null; S.matches=null; S.division=''; S.sheetStatus=''; save(); return; }
@@ -874,9 +874,11 @@ async function loadSheet(){
   for(const d of cfg.divisions || [{name:'',tab:'Schedule'}]){ try{ divs.push({name:d.name, ms:parseSchedule(await loadTabRows(S.sheetUrl,d.tab))}); }catch(e){ err=e; } }
   let roster=sheetData?.roster||[];
   try{ roster=rosterRows(await loadTabRows(S.sheetUrl,cfg.rosterTab||'Roster')); }catch(e){ /* keep the last one */ }
+  let seeds=sheetData?.seeds;
+  try{ seeds=parseSeeds(await loadTabRows(S.sheetUrl,cfg.teamsTab||'Teams')); }catch(e){}
   if(!divs.length) S.sheetStatus='err:'+((err&&err.message)||'could not load');
   else {
-    sheetData={divs,roster}; try{ localStorage.setItem('gdleague-sheet',JSON.stringify(sheetData)); }catch(e){}
+    sheetData={divs,roster,seeds}; try{ localStorage.setItem('gdleague-sheet',JSON.stringify(sheetData)); }catch(e){}
     applySheet();
     S.sheetStatus=`ok:${S.division?S.division+' · ':''}${S.matches.length} matches · `+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   }
@@ -887,7 +889,7 @@ function applySheet(){
   if(!sheetData?.divs?.length) return;
   const a=norm(S.teams.A.name), b=norm(S.teams.B.name), has=(d,...n)=>n.every(x=>d.ms.some(m=>norm(m.t1)===x||norm(m.t2)===x));
   const d=sheetData.divs.find(d=>has(d,a,b)) || sheetData.divs.find(d=>has(d,a)||has(d,b)) || sheetData.divs[0];
-  S.matches=d.ms; S.division=d.name;
+  S.matches=d.ms; S.division=d.name; S.seeds=sheetData.seeds;
   S.roster=sheetData.roster.filter(r=>[a,b].includes(norm(r.team)));
   S.players.forEach(p=>{                             // "Player 1" … are placeholders: take the first free player of the team
     if(/^Player \d$/.test(p.name)){ const free=S.roster.find(r=>norm(r.team)===norm(S.teams[p.team].name) && !S.players.some(q=>norm(q.name)===norm(r.player)));

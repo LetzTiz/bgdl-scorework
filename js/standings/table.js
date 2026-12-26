@@ -20,8 +20,8 @@ function computeTable(matches, withLive) {
     if (!isLive(m)) { a.form.push(ra); b.form.push(rb); } else { a.live = b.live = true; }
   }
   const rows = [...T.values()]; rows.forEach(r => r.diff = r.pf - r.pa);
-  // tiebreakers: league points, then difference, then points scored
-  rows.sort((x, y) => y.pts - x.pts || y.diff - x.diff || y.pf - x.pf || x.name.localeCompare(y.name));
+  // tiebreakers: league points, then difference, then points scored, then seeding (# in the Teams tab)
+  rows.sort((x, y) => y.pts - x.pts || y.diff - x.diff || y.pf - x.pf || bySeed(DATA.seeds, x.name, y.name));
   rows.forEach((r, i) => r.rank = i + 1);
   return rows;
 }

@@ -54,10 +54,10 @@ async function load() {
     catch (e) { div[d.id] = { matches: [], err: e.message || 'could not load' }; if (!firstErr) firstErr = div[d.id].err; }
   }
   if (anyOk) {
-    let teams = DATA?.teams || [], roster = DATA?.roster || [];
-    try { teams  = parseTeams(await loadTabRows(SHEET, CONFIG.teamsTab)); } catch (e) {}
+    let teams = DATA?.teams || [], roster = DATA?.roster || [], seeds = DATA?.seeds;
+    try { const rows = await loadTabRows(SHEET, CONFIG.teamsTab); teams = parseTeams(rows); seeds = parseSeeds(rows); } catch (e) {}
     try { roster = parseRoster(await loadTabRows(SHEET, CONFIG.rosterTab)); } catch (e) {}
-    DATA = { div, teams, roster }; lastOk = new Date(); lastErr = '';
+    DATA = { div, teams, roster, seeds }; lastOk = new Date(); lastErr = '';
     $('#notice').innerHTML = '';
   } else {
     lastErr = firstErr;
