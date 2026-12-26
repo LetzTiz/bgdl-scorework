@@ -46,6 +46,7 @@ logos/                  team logos, e.g. requiem-aeternam.png
 stinger/
   bgdl-stinger.webm     stinger transition for OBS (transparent, GD cube jump)
   stinger.html          its source; open it to watch the animation
+functions/              find-level.js: search for levels that are not on AREDL, runs on Cloudflare by itself
 levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
 obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started;
                         youtube-chat.css: look of the YouTube chat in OBS
@@ -97,9 +98,10 @@ it is refreshed. `obs/auto-refresh.lua` does that by itself 5, 20 and 60 seconds
 Install it once: download the file, keep it in a fixed place, then OBS > Tools > Scripts > + > choose the file. It also has a button
 "Refresh all now".
 
-Level reveal: type the level name in the control panel. The GD level ID, creator and AREDL place come from the AREDL API,
-the picture from Level Thumbnails (levelthumbs.prevter.me) or, if there is none, from the verification video. The panel shows
-the picture that was found. Own pictures: paste a link under ✎, or put `levels/<name>.jpg` into the project ("Sonic Wave" -> `levels/sonic-wave.jpg`).
+Level reveal: type the level name or the level ID in the control panel. Extreme demons come from the AREDL API with their place,
+every other level from GDHistory (history.geometrydash.eu) through `functions/find-level.js`. If several levels have the same name,
+the one on AREDL wins, then the most downloaded rated demon; buttons under the field switch to the others. The picture comes from
+Level Thumbnails (levelthumbs.prevter.me) or, if there is none, from the verification video. The panel shows the picture that was found. Own pictures: paste a link under ✎, or put `levels/<name>.jpg` into the project ("Sonic Wave" -> `levels/sonic-wave.jpg`).
 If nothing is found, type the ID by hand under ✎; the reveal also works without a picture. "Reveal level" plays it (8 seconds).
 
 Timer: 15 minutes per level, start and pause it with the button or the key P.
