@@ -8,6 +8,7 @@ Standings website and OBS overlay for the Beans GD League. Data comes from the l
 index.html              standings website (Gold League / Silver League)
 overlay.html            OBS scene "Match" (#overlay) and the control panel (#control)
 starting.html           OBS scene "Starting Soon": both logos, countdown, chat frame
+chat.html               YouTube live chat for the chat frame, opens the stream from the control panel
 players.html            OBS scene "Players": who plays today (picture, name, country, hardest)
 casters.html            OBS scene "Casters": Discord call frame, corner countdown
 config.js               settings: league name, sheet link, tabs, divisions  <- edit this
@@ -46,7 +47,8 @@ stinger/
   bgdl-stinger.webm     stinger transition for OBS (transparent, GD cube jump)
   stinger.html          its source; open it to watch the animation
 levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
-obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started
+obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started;
+                        youtube-chat.css: look of the YouTube chat in OBS
 players/                player pictures, e.g. player-one.png (optional)
 fonts/                  BGDL Condensed, the font of the OBS scenes (narrower Anton, free, OFL);
                         Inter and Chakra Petch for the control panel (free, OFL)
@@ -125,7 +127,9 @@ Browser source (1920×1080): `https://bgdl-standings.pages.dev/starting`
 - The heading (e.g. Gold League / Matchday 3) and the table positions come from the sheet;
   `&heading=...&sub=...` sets them by hand, `&chat=0` hides the chat frame
 - `&a=Team&b=Team` sets the teams; otherwise they come from the overlay control panel
-- Put your chat (e.g. the Twitch/YouTube popout chat as a browser source) on top of the chat frame
+- YouTube chat: add a second Browser source **above** it, 584×210, at x 668, y 792: `https://bgdl-standings.pages.dev/chat`.
+  Switch on "Shutdown source when not visible" and paste `obs/youtube-chat.css` into "Custom CSS". For every stream, paste its link
+  into the control panel (Setup > Live chat) before the scene is shown. If the scene is already visible, hide the source and show it again.
 
 ## Casters scene (Discord call) in OBS
 1. New scene "Casters". Add a Browser source (1920×1080):
