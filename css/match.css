@@ -269,7 +269,7 @@
 .plain .shot i { background: linear-gradient(200deg, #e07a1f, #7a2c08) } .plain .shot i:nth-child(even) { background: linear-gradient(200deg, #b85512, #521b05) } .plain .shot em { display: none }
 .shade { background: linear-gradient(0deg, rgba(14,4,1,.94) 0%, rgba(14,4,1,.7) 26%, rgba(14,4,1,0) 60%); animation: fade .5s ease-out 2s both }
 
-.title { position: absolute; left: 84px; right: 84px; bottom: 58px }
+.title { position: absolute; left: 84px; right: 84px; bottom: 100px }        /* stays clear of the song title (css/music.css) */
 .title > div { overflow: hidden; padding-right: 20px }
 .title b { display: block; line-height: 1.12; text-transform: uppercase; white-space: nowrap; letter-spacing: 0; animation: rise1 .65s cubic-bezier(.14,.86,.2,1) 2.1s both }
 @keyframes rise1 { from { transform: translateY(105%) } to { transform: none } }
