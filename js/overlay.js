@@ -134,8 +134,10 @@ function logoOf(name){
 }
 const teamLogo = t => S.teams[t].logo || logoOf(S.teams[t].name);
 const logoImg = (src, cls) => src ? `<img class="${cls||'logo'}" src="${src}" alt="">` : '';
+// how bright a colour is, 0 (black) to 1 (white)
+function brightness(hex){ const n=parseInt(String(hex).replace('#',''),16)||0; const [r,g,b]=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255; return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}); return .2126*r+.7152*g+.0722*b; }
 // black or white text, whichever reads better on a team colour
-function onColor(hex){ const n=parseInt(String(hex).replace('#',''),16)||0; const [r,g,b]=[n>>16&255,n>>8&255,n&255].map(v=>{v/=255; return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}); return .2126*r+.7152*g+.0722*b>.3?'#1a0702':'#fff'; }
+const onColor = hex => brightness(hex)>.3 ? '#1a0702' : '#fff';
 const teamVars = t => `--tc:${tc(t)};--on:${onColor(tc(t))}`;
 
 /* ---------- player pictures ----------
@@ -275,6 +277,9 @@ const FRAMES = [[64,72],[64,576],[960,72],[960,576]];   // top left corner of ea
 const fitSize = (text, max, width) => Math.min(max, Math.floor(width/(Math.max(1,String(text).length)*.36)));
 
 const scoreHeld = () => S.score && Date.now()<S.score.until;
+// the team's logo large and pale behind its name in the scoreboard; the lighter the colour, the darker it is mixed, so the white name stays readable
+const bigLogo = t => `<div class="big">${logoImg(teamLogo(t))}</div>`;
+const tmVars = t => `--c:${tc(t)};--k:${Math.round(82-34*brightness(tc(t)))}%`;
 const shownScore = t => scoreHeld() ? S.score[t] : total(t);
 function stageHTML(){
   const A=S.teams.A, B=S.teams.B, L={...S.level, revealed:S.level.revealed && Date.now()-(S.level.at||0)>800};
@@ -307,9 +312,9 @@ function stageHTML(){
     <div class="top">
       <div class="cap l"><b>${esc(S.division||S.league)}</b>${cm&&cm.day?`<small>Matchday ${esc(cm.day)}</small>`:''}</div>
       <div class="bug">
-        <div class="tm a"><b style="font-size:${fitSize(A.name,56,320)}px">${esc(A.name)}</b>${logoImg(teamLogo('A'))}</div>
+        <div class="tm a" style="${tmVars('A')}">${bigLogo('A')}<b style="font-size:${fitSize(A.name,56,320)}px">${esc(A.name)}</b>${logoImg(teamLogo('A'))}</div>
         <div class="mid">${score('A','sa')}<div class="${clockClass()}">${digits(clockText())}</div>${score('B','sb')}</div>
-        <div class="tm b">${logoImg(teamLogo('B'))}<b style="font-size:${fitSize(B.name,56,320)}px">${esc(B.name)}</b></div>
+        <div class="tm b" style="${tmVars('B')}">${bigLogo('B')}${logoImg(teamLogo('B'))}<b style="font-size:${fitSize(B.name,56,320)}px">${esc(B.name)}</b></div>
         <div class="tug"><i style="width:${clamp(50+(live.A-live.B)*4,20,80)}%;background:${A.color};color:${onColor(A.color)}"><small>Round ${S.round}</small><b>${live.A}</b></i><b style="color:${onColor(B.color)}">${live.B}</b></div>
       </div>
       <div class="cap r"><b style="font-size:${fitSize(L.revealed&&L.name?L.name:'',33,180)}px">${L.revealed&&L.name?esc(L.name):'Level ???'}</b><small>Round ${S.round}/${S.rounds}${L.revealed&&L.name&&aredl?` · AREDL #${esc(aredl)}`:''}</small></div>
