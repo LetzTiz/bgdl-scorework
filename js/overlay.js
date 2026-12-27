@@ -269,7 +269,7 @@ function backdropHTML(){
 const WITH_BG = new URLSearchParams(location.search).get('bg')!=='0';
 
 /* ---------- stage markup ---------- */
-const FRAMES = [[64,72],[64,576],[960,72],[960,576]];   // top left corner of each game window, 896×504 (same numbers in css/match.css)
+const FRAMES = [[128,144],[128,612],[960,144],[960,612]];   // top left corner of each game window, 832×468 (same numbers in css/match.css)
 
 // font size in px so that a text fits into a width (the font is about 0.36 em wide per letter)
 const fitSize = (text, max, width) => Math.min(max, Math.floor(width/(Math.max(1,String(text).length)*.36)));
@@ -284,15 +284,15 @@ function stageHTML(){
       <div class="border"></div>
       <div class="lane">
         <div class="place">${ord(me.rank)}</div>
-        <div class="track"><i style="height:${p.cur}%"></i><u style="bottom:${p.best}%"></u></div>
-        <b>${p.best}%</b>
+        <div class="track"><i style="height:${p.best}%"></i><u class="${p.cur>0&&p.cur<p.best?'':'off'}" style="bottom:${p.cur}%"></u></div>
+        <b>${p.best}<i>%</i></b>
       </div>
       <div class="plate">${avatar(p)}<b>${esc(p.name)}</b>${p.done?`<span><small>Beaten</small>${mmss(p.bestT)}</span>`:''}</div>
     </div>`}).join('');
   const bars = S.players.map((p,i)=>{ const me=rk.find(x=>x.i===i); return `
     <div class="vb ${p.done?'won':''}" style="${teamVars(p.team)}">
       <b>${p.best}%</b>
-      <div class="track"><i style="height:${p.cur}%"></i><u style="bottom:${p.best}%"></u></div>
+      <div class="track"><i style="height:${p.best}%"></i><u class="${p.cur>0&&p.cur<p.best?'':'off'}" style="bottom:${p.cur}%"></u></div>
       ${avatar(p)}
       <span>+${me.pts}</span>
     </div>`}).join('');
@@ -305,14 +305,14 @@ function stageHTML(){
   </div>
   <div class="stage hud" style="--a:${A.color};--b:${B.color}">
     <div class="top">
-      <div class="cap l"><b>${esc(S.division||S.league)}</b>${cm&&cm.day?`<small>Matchday ${esc(cm.day)}</small>`:''}</div>
+      <div class="cap l"><b style="font-size:${fitSize(S.division||S.league,46,190)}px">${esc(S.division||S.league)}</b>${cm&&cm.day?`<small>Matchday ${esc(cm.day)}</small>`:''}</div>
       <div class="bug">
-        <div class="tm a"><b style="font-size:${fitSize(A.name,56,320)}px">${esc(A.name)}</b>${logoImg(teamLogo('A'))}</div>
+        <div class="tm a"><b style="font-size:${fitSize(A.name,54,320)}px">${esc(A.name)}</b>${logoImg(teamLogo('A'))}</div>
         <div class="mid">${score('A','sa')}<div class="${clockClass()}">${digits(clockText())}</div>${score('B','sb')}</div>
-        <div class="tm b">${logoImg(teamLogo('B'))}<b style="font-size:${fitSize(B.name,56,320)}px">${esc(B.name)}</b></div>
+        <div class="tm b">${logoImg(teamLogo('B'))}<b style="font-size:${fitSize(B.name,54,320)}px">${esc(B.name)}</b></div>
         <div class="tug"><i style="width:${clamp(50+(live.A-live.B)*4,20,80)}%;background:${A.color};color:${onColor(A.color)}"><small>Round ${S.round}</small><b>${live.A}</b></i><b style="color:${onColor(B.color)}">${live.B}</b></div>
       </div>
-      <div class="cap r"><b style="font-size:${fitSize(L.revealed&&L.name?L.name:'',33,180)}px">${L.revealed&&L.name?esc(L.name):'Level ???'}</b><small>Round ${S.round}/${S.rounds}${L.revealed&&L.name&&aredl?` · AREDL #${esc(aredl)}`:''}</small></div>
+      <div class="cap r"><b style="font-size:${fitSize(L.revealed&&L.name?L.name:'',46,190)}px">${L.revealed&&L.name?esc(L.name):'Level ???'}</b><small>Round ${S.round} of ${S.rounds}</small>${L.revealed&&L.name&&aredl?`<small>AREDL #${esc(aredl)}</small>`:''}</div>
     </div>
     ${boardHTML(rk, live)}
   </div>`;
@@ -365,7 +365,7 @@ function showEvent(ev){
     const p = S.players[ev.p], [x,y] = FRAMES[ev.p];
     fx.querySelectorAll('.toast.t'+ev.p).forEach(o=>o.remove());
     el.className = `toast t${ev.p} ${p.team==='A'?'left':'right'} ${ev.style||''}`;
-    el.style.cssText = `left:${x}px;top:${y+504-58}px;${teamVars(p.team)}`;
+    el.style.cssText = `left:${x}px;top:${y+468-58}px;${teamVars(p.team)}`;
     if(p.team==='B' && S.side!=='off') el.style.width='616px';     // ends at the sidebar while it is open
     el.innerHTML = `<div><b>${esc(ev.title)}</b><span>${esc(ev.text)}</span></div>`;
     dur = 2800;

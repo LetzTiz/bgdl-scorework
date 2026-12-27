@@ -2,9 +2,10 @@
    Match scene – what the stream sees of overlay.html (1920×1080)
    Same look as starting.html and casters.html.
 
-   Game windows (put the game captures below the overlay, 896×504 each):
-     team 1:  x 64   y 72   and   x 64   y 576
-     team 2:  x 960  y 72   and   x 960  y 576
+   Game windows (put the game captures below the overlay, 832×468 each):
+     team 1:  x 128  y 144   and   x 128  y 612
+     team 2:  x 960  y 144   and   x 960  y 612
+   Nothing lies on them for long: Geometry Dash shows its own percentage at the top of the picture.
    ========================================================================== */
 
 @font-face { font-family: 'BGDL Condensed'; font-weight: 300 700; font-display: block;
@@ -26,7 +27,7 @@
 
 /* ---------- background: visible in the top bar and at the sides, cut out for the game windows ---------- */
 .backdrop { background: linear-gradient(180deg, rgba(0,0,0,.1), rgba(0,0,0,.45)), linear-gradient(90deg, #9a4a12 0%, #6a2a07 50%, #2a0b02 100%);
-  clip-path: path(evenodd, 'M0 0H1920V1080H0Z M64 72H1856V1080H64Z') }
+  clip-path: path(evenodd, 'M0 0H1920V1080H0Z M128 144H1792V1080H128Z') }
 .drift i { position: absolute; bottom: -140px; display: block; border: 2px solid rgba(255,255,255,.08); animation: rise linear infinite }
 .drift i.spike { border: 0; width: 0 !important; height: 0 !important;
   border-left: var(--h) solid transparent; border-right: var(--h) solid transparent; border-bottom: calc(var(--h) * 1.7) solid rgba(255,255,255,.06) }
@@ -34,29 +35,29 @@
 @keyframes rise { to { transform: translateY(-1300px) rotate(var(--r)) } }
 
 /* ---------- top bar ---------- */
-.top { position: absolute; left: 0; right: 0; top: 0; height: 72px }
-.cap { position: absolute; top: 9px; display: flex; flex-direction: column; gap: 5px; max-width: 190px; white-space: nowrap }
+.top { position: absolute; left: 0; right: 0; top: 0; height: 144px }
+.cap { position: absolute; top: 18px; display: flex; flex-direction: column; gap: 9px; max-width: 200px; white-space: nowrap }
 .cap.l { left: 16px } .cap.r { right: 16px; text-align: right }
-.cap b { font-size: 33px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis }
-.cap small { font-size: 19px }
+.cap b { font-size: 46px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis }
+.stage .cap small { font-size: 27px; letter-spacing: .03em }
 
-/* scoreboard: hangs over the upper windows */
-.bug { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: grid; grid-template-columns: 506px auto 506px; height: 128px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)) }
+/* scoreboard: 110 high, with the bar below it 144, that is where the windows begin */
+.bug { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: grid; grid-template-columns: 506px auto 506px; height: 110px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)) }
 .tm { display: flex; align-items: center; gap: 20px; background: var(--ink); min-width: 0 }
 .tm b { text-transform: uppercase; white-space: nowrap }
-.tm .logo { width: 104px; height: 104px; object-fit: contain; flex: none }
-.tm.a { justify-content: flex-end; padding: 0 22px 8px 40px; clip-path: polygon(0 0, 100% 0, 100% 100%, 42px 100%) }
-.tm.b { padding: 0 40px 8px 22px; clip-path: polygon(0 0, 100% 0, calc(100% - 42px) 100%, 0 100%) }
+.tm .logo { width: 92px; height: 92px; object-fit: contain; flex: none }
+.tm.a { justify-content: flex-end; padding: 0 22px 4px 40px; clip-path: polygon(0 0, 100% 0, 100% 100%, 36px 100%) }
+.tm.b { padding: 0 40px 4px 22px; clip-path: polygon(0 0, 100% 0, calc(100% - 36px) 100%, 0 100%) }
 /* tug of war under the scoreboard: who would get how many points if the round ended now */
-.tug { position: absolute; left: 42px; right: 42px; top: 100%; height: 34px; background: var(--b); clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 11px 100%); display: flex; align-items: center }
+.tug { position: absolute; left: 36px; right: 36px; top: 100%; height: 34px; background: var(--b); clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 11px 100%); display: flex; align-items: center }
 .tug i { font-style: normal; height: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 14px 0 22px; border-right: 6px solid #fff; transition: width .9s cubic-bezier(.3,1.35,.5,1) }
 .tug b { font-size: 31px } .tug > b { padding-left: 14px } .stage .tug small { font-size: 23px; color: inherit; letter-spacing: .04em }
 /* score · timer · score */
 .mid { display: flex }
-.mid span { width: 118px; text-align: center; background: var(--orange); font-size: 112px; line-height: 128px }
+.mid span { width: 118px; text-align: center; background: var(--orange); font-size: 98px; line-height: 110px }
 .mid span.bump { animation: bump .6s ease }
 @keyframes bump { 0% { transform: scale(1.4) } 100% { transform: none } }
-.mid .clock { width: 236px; text-align: center; background: var(--ink); font-size: 98px; line-height: 128px }
+.mid .clock { width: 236px; text-align: center; background: var(--ink); font-size: 88px; line-height: 110px }
 .stage .clock i { font-style: normal; display: inline-block; width: .375em; text-align: center }
 .mid .clock.stopped { color: var(--soft) }
 .mid .clock.low { background: #d8261c; color: #fff }
@@ -65,22 +66,23 @@
 .mid .clock.over { background: #d8261c; color: #fff }
 
 /* ---------- game windows ---------- */
-.frame { position: absolute; width: 896px; height: 504px }
-.frame.p0 { left: 64px;  top: 72px } .frame.p1 { left: 64px;  top: 576px }
-.frame.p2 { left: 960px; top: 72px } .frame.p3 { left: 960px; top: 576px }
+.frame { position: absolute; width: 832px; height: 468px }
+.frame.p0 { left: 128px; top: 144px } .frame.p1 { left: 128px; top: 612px }
+.frame.p2 { left: 960px; top: 144px } .frame.p3 { left: 960px; top: 612px }
 .frame .border { position: absolute; inset: 0; border: 3px solid var(--tc) }
 .frame.won .border { border-width: 6px; border-color: var(--gold) }
-.flash { position: absolute; width: 896px; height: 504px; animation: deadflash .7s ease-out both }
+.flash { position: absolute; width: 832px; height: 468px; animation: deadflash .7s ease-out both }
 @keyframes deadflash { from { box-shadow: inset 0 0 0 4px var(--red), inset 0 0 90px rgba(255,60,50,.75) } to { box-shadow: inset 0 0 0 4px transparent, inset 0 0 90px rgba(255,60,50,0) } }
 .track { flex: 1; width: 100%; position: relative; background: rgba(0,0,0,.42) }
 .track i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--tc); transition: height .5s cubic-bezier(.2,.8,.2,1) }
 .track u { position: absolute; left: 0; right: 0; height: 5px; background: #fff; transition: bottom .5s }
 
-/* race column beside the window: place, progress (fill = last run, white line = best), best % */
-.lane { position: absolute; top: 0; bottom: 0; width: 64px; display: flex; flex-direction: column; background: var(--ink) }
-.left .lane { left: -64px } .right .lane { right: -64px }
-.lane .place { height: 52px; display: grid; place-items: center; background: var(--tc); color: var(--on); font-size: 32px; text-transform: uppercase }
-.lane > b { height: 48px; display: grid; place-items: center; font-size: 29px }
+/* race column beside the window: place, best run as a bar with the % below it; the thin line is the last run */
+.lane { position: absolute; top: 0; bottom: 0; width: 128px; display: flex; flex-direction: column; background: var(--ink) }
+.left .lane { left: -128px } .right .lane { right: -128px }
+.lane .place { height: 64px; display: grid; place-items: center; background: var(--tc); color: var(--on); font-size: 46px; text-transform: uppercase }
+.lane .track { margin: 14px 0 0 } .lane .track u.off { opacity: 0 }
+.lane > b { height: 96px; display: flex; align-items: center; justify-content: center; font-size: 78px; letter-spacing: 0 } .lane > b i { font-style: normal; font-size: 44px; margin: 14px 0 0 3px }
 .won .lane .track i { background: var(--gold) } .won .lane > b { color: var(--gold) }
 
 .first .place { background: var(--gold); color: var(--ink) }
@@ -96,7 +98,7 @@
 .won .plate span, .won .plate small { color: var(--gold) }
 
 /* ---------- sidebar ---------- */
-.rail { position: absolute; left: 1580px; top: 162px; width: 340px; height: 918px; background: var(--ink); box-shadow: 0 0 60px rgba(0,0,0,.55); display: flex; flex-direction: column }
+.rail { position: absolute; left: 1580px; top: 144px; width: 340px; height: 936px; background: var(--ink); box-shadow: 0 0 60px rgba(0,0,0,.55); display: flex; flex-direction: column }
 .rail.off { transform: translateX(125%) }
 .rail h4 { height: 60px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; background: var(--orange); font: inherit; text-transform: uppercase; white-space: nowrap }
 .rail h4 b { font-size: 34px } .rail h4 small { font-size: 19px; color: #fff }
@@ -112,7 +114,7 @@
 .vb { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0 }
 .vb > b { font-size: 28px } .vb > span { font-size: 28px; color: var(--soft) }
 .vb .av { width: 44px; height: 44px; font-size: 21px }
-.vb.won > b { color: var(--gold) }
+.vb.won > b { color: var(--gold) } .vb .track u.off { opacity: 0 }
 
 /* standings */
 .table { flex: 1; display: flex; flex-direction: column; margin: -8px }
@@ -137,7 +139,7 @@
 
 /* ---------- pop-ups ---------- */
 /* over the player's name plate */
-.toast { position: absolute; width: 896px; height: 58px; overflow: hidden; display: flex; pointer-events: none }
+.toast { position: absolute; width: 832px; height: 58px; overflow: hidden; display: flex; pointer-events: none }
 .toast.right { justify-content: flex-end }
 .toast div { min-width: 430px; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 26px; padding: 0 44px 0 20px; background: var(--tc); color: var(--on);
   animation: wipein .45s cubic-bezier(.2,.8,.2,1) both }
@@ -152,7 +154,7 @@
 @keyframes wipeoutr { from { clip-path: polygon(19px 0, 100% 0, 100% 100%, 0 100%) } to { clip-path: polygon(100% 0, 100% 0, 100% 100%, 100% 100%) } }
 
 /* over the whole window: takes the lead / so close */
-.hit { position: absolute; width: 896px; height: 504px; overflow: hidden }
+.hit { position: absolute; width: 832px; height: 468px; overflow: hidden }
 .hit::after { content: ""; position: absolute; inset: 0; border: 12px solid #fff; animation: hitflash .55s ease-out both }
 @keyframes hitflash { from { opacity: 1; background: rgba(255,255,255,.35) } to { opacity: 0; background: rgba(255,255,255,0) } }
 .hit .bar { position: absolute; display: flex; align-items: center; white-space: nowrap; background: var(--tc); color: var(--on) }
@@ -162,7 +164,7 @@
 @keyframes barin { from { transform: translateX(var(--x, -110%)) skewX(-18deg) } }
 .hit.lead b { display: block } .hit.lead span { display: block; margin-top: 8px; font-size: 44px; text-transform: uppercase } .hit.lead .bar > div { animation: sayin .4s cubic-bezier(.2,.8,.2,1) .12s both } .hit.lead strong { font-size: 150px; animation: slam .4s cubic-bezier(.2,.9,.3,1) .2s both }
 @keyframes slam { from { opacity: 0; transform: scale(1.9) } }
-.hit.close .bar { left: -40px; right: -40px; top: 140px; height: 236px; justify-content: center; gap: 44px; background: #d8261c; color: #fff; border: solid #fff; border-width: 8px 0; rotate: -4deg; animation: slam .22s cubic-bezier(.3,0,.6,1) both, shake .5s linear .2s }
+.hit.close .bar { left: -40px; right: -40px; top: 112px; height: 236px; justify-content: center; gap: 44px; background: #d8261c; color: #fff; border: solid #fff; border-width: 8px 0; rotate: -4deg; animation: slam .22s cubic-bezier(.3,0,.6,1) both, shake .5s linear .2s }
 .hit.close strong { font-size: 236px; line-height: 220px } .hit.close b { display: block; font-size: 92px } .hit.close span { display: block; margin-top: 12px; font-size: 48px; text-transform: uppercase }
 @keyframes shake { 0% { translate: -14px 6px } 20% { translate: 12px -7px } 40% { translate: -9px -4px } 60% { translate: 7px 5px } 80% { translate: -4px 2px } 100% { translate: 0 0 } }
 .hit.out .bar { transition: transform .35s ease-in, opacity .35s; transform: translateX(110%); animation: none } .hit.out.left .bar { transform: translateX(-110%) }
@@ -179,9 +181,9 @@
 .waitl canvas { position: absolute; left: 0; bottom: 42px; width: 1920px; height: 420px }
 
 /* 3 - 2 - 1 - GO */
-.count { position: absolute; inset: 0; clip-path: path(evenodd, 'M64 162H1856V1080H64Z'); background: rgba(16,4,1,.62); animation: fade .25s ease-out both; transition: background .3s }
+.count { position: absolute; inset: 0; clip-path: path(evenodd, 'M128 144H1792V1080H128Z'); background: rgba(16,4,1,.62); animation: fade .25s ease-out both; transition: background .3s }
 .count.go { background: rgba(16,4,1,0) }
-.count > div { position: absolute; left: 690px; top: 368px; width: 540px; height: 500px; display: grid; place-items: center; background: var(--ink); border: solid var(--bright); border-width: 0 10px; transform: skewX(-18deg); animation: countin .25s cubic-bezier(.2,.9,.3,1) both }
+.count > div { position: absolute; left: 690px; top: 362px; width: 540px; height: 500px; display: grid; place-items: center; background: var(--ink); border: solid var(--bright); border-width: 0 10px; transform: skewX(-18deg); animation: countin .25s cubic-bezier(.2,.9,.3,1) both }
 .count b { font-size: 430px; line-height: 1; transform: skewX(18deg); animation: slamk .3s cubic-bezier(.2,.9,.3,1) both }
 @keyframes countin { from { width: 700px; left: 610px } }
 @keyframes slamk { from { opacity: 0; transform: skewX(18deg) scale(1.7) } to { transform: skewX(18deg) } }
@@ -190,14 +192,14 @@
 @keyframes goband { 0% { left: 690px; width: 540px } 18% { left: -400px; width: 2720px } 72% { transform: skewX(-18deg); animation-timing-function: cubic-bezier(.6,0,.9,.4) } 100% { left: -400px; width: 2720px; transform: translateX(3000px) skewX(-18deg) } }
 
 /* the last ten seconds */
-.last { position: absolute; left: 830px; top: 446px; width: 260px; height: 260px; display: grid; place-items: center; background: #d8261c; border: solid #fff; border-width: 0 7px; transform: skewX(-18deg); animation: lastin .35s cubic-bezier(.2,.9,.3,1) both }
+.last { position: absolute; left: 830px; top: 482px; width: 260px; height: 260px; display: grid; place-items: center; background: #d8261c; border: solid #fff; border-width: 0 7px; transform: skewX(-18deg); animation: lastin .35s cubic-bezier(.2,.9,.3,1) both }
 .last b { font-size: 226px; line-height: 1; transform: skewX(18deg) }
 @keyframes lastin { from { transform: skewX(-18deg) scale(1.35); background: #fff } }
 .last10 .frame .border { animation: alarm 1s linear infinite }
 @keyframes alarm { 0%, 45% { border-width: 9px; border-color: #ff3b30 } 55%, 100% { border-width: 3px; border-color: var(--tc) } }
 
 /* drops out of the scoreboard */
-.drop { position: absolute; left: 470px; top: 162px; width: 980px; height: 236px; overflow: hidden }
+.drop { position: absolute; left: 470px; top: 144px; width: 980px; height: 236px; overflow: hidden }
 .drop::before, .drop > div { content: ""; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 77px) 100%, 77px 100%); animation: dropin .5s cubic-bezier(.2,.8,.2,1) both }
 .drop::before { background: var(--tc) }
 .drop > div { bottom: 9px; background: var(--ink); animation-delay: .08s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px }
@@ -210,7 +212,7 @@
 @keyframes dropout { to { transform: translateY(-102%) } }
 
 /* level beaten */
-.win > div { position: absolute; width: 896px; height: 504px }
+.win > div { position: absolute; width: 832px; height: 468px }
 .dim { background: rgba(16,4,1,.8); animation: fade .5s ease-out both }
 @keyframes fade { from { opacity: 0 } }
 .win .gold { overflow: hidden; box-shadow: inset 0 0 0 6px var(--gold); animation: fade .25s ease-out both }
@@ -218,9 +220,9 @@
 @keyframes shine { to { left: 120% } }
 .wcard { overflow: hidden }
 .wcard > div { position: absolute; inset: 0; display: flex; background: var(--tc); color: var(--on); animation: cardin .6s .25s cubic-bezier(.2,.85,.2,1) both }
-.wcard.below > div { --from: -101% } .wcard.above > div { --from: 101%; padding-top: 90px }   /* above: keeps clear of the scoreboard */
+.wcard.below > div { --from: -101% } .wcard.above > div { --from: 101% }
 @keyframes cardin { from { transform: translateY(var(--from)) } }
-.face { position: relative; flex: none; width: 400px; background: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - 72px) 100%, 0 100%); display: grid; place-items: center; padding-right: 36px }
+.face { position: relative; flex: none; width: 372px; background: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - 72px) 100%, 0 100%); display: grid; place-items: center; padding-right: 36px }
 .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
 .cube { width: 210px; height: 210px; border: 9px solid #fff; border-radius: 12px; padding: 9px }
 .cube i { display: grid; place-items: center; width: 100%; height: 100%; background: #fff }
@@ -228,7 +230,7 @@
 .say { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding-left: 12px }
 .say b { line-height: 1.15; white-space: nowrap }
 .say span { font-size: 54px; line-height: 1.2; text-transform: uppercase; white-space: nowrap }
-.say strong { font-weight: 400; font-size: 214px; line-height: 1.02; white-space: nowrap }
+.say strong { font-weight: 400; font-size: 200px; line-height: 1.02; white-space: nowrap }
 .stage .say small { font-size: 64px; margin-left: 16px; color: inherit; letter-spacing: 0 }
 .say > * { animation: sayin .45s cubic-bezier(.2,.8,.2,1) both .55s } .say span { animation-delay: .65s } .say strong { animation-delay: .75s }
 @keyframes sayin { from { opacity: 0; transform: translateX(40px) } }

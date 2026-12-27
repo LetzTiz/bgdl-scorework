@@ -70,12 +70,12 @@ address for all of them (not the panel from a preview and the scenes from the li
 
 ## Match scene in OBS
 1. New scene "Match". Add a Browser source (1920×1080): `https://bgdl-standings.pages.dev/overlay#overlay`
-2. Below it, add the four gameplay sources, each **896×504** (a browser source for every online player, a game capture only for a game on this PC):
+2. Below it, add the four gameplay sources, each **832×468** (a browser source for every online player, a game capture only for a game on this PC):
 
    | | Team 1 (left) | Team 2 (right) |
    |---|---|---|
-   | upper row | x 64, y 72 | x 960, y 72 |
-   | lower row | x 64, y 576 | x 960, y 576 |
+   | upper row | x 128, y 144 | x 960, y 144 |
+   | lower row | x 128, y 612 | x 960, y 612 |
 
 3. Docks → Custom Browser Docks: `https://bgdl-standings.pages.dev/overlay#control`
 
@@ -123,7 +123,8 @@ computer, they are not part of this project. Volume and "next song" are under Li
 stream through "Desktop Audio"; with "Control audio via OBS" in the browser source it gets its own fader instead.
 Only use songs you are allowed to use, and copy their credit into the description of the stream (NCS and most others ask for that).
 
-Who takes the lead (from 20 %) gets a band over the window, whoever dies from 80 % on a big "So close". The bar under the scoreboard shows
+Who takes the lead (from 20 %) gets a band over the window, whoever dies from 80 % on a big "So close". The columns at the sides show every player's
+place and best run (the thin line is the last run). The bar under the scoreboard shows
 the points both teams would get if the round ended now. The last minute is announced, the last ten seconds are counted.
 
 The sidebar (standings, match day) slides in and leaves again after 12 seconds; the time can be changed in the control panel.
