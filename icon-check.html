@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Icons in den Szenen</title>
+<style>
+  body { margin: 0; padding: 20px 14px 40px; background: #1a0702; color: #fff; font: 500 17px/1.45 system-ui, sans-serif } main { max-width: 1100px; margin: 0 auto }
+  h1 { font-size: 24px; margin: 0 0 14px } h2 { font-size: 18px; margin: 26px 0 8px }
+  .f { position: relative; aspect-ratio: 16/9; overflow: hidden; background: #4a1805 } iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none }
+  .b { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px } button { font: inherit; font-weight: 700; min-height: 44px; padding: 0 14px; border: 0; background: #f39a2e; color: #1a0702 }
+  #ctl { width: 1px; height: 1px; opacity: 0; left: -9px }
+</style></head><body><main>
+<h1>Die vier Icons in den Szenen</h1>
+<h2>Players</h2><div class="f"><iframe id="pl" title="Players"></iframe></div>
+<h2>Level beaten</h2><div class="f"><iframe id="ma" title="Match"></iframe></div><div class="b" id="b"></div>
+<h2>Stats-Tafel</h2><div class="b"><button data-v="board">Zeigen</button><button data-v="off">Weg</button></div>
+<div style="position:relative;overflow:hidden;height:1px"><iframe id="ctl" src="overlay#control" title="Panel"></iframe></div>
+</main><script>
+const P = [['LetzTiz', 'c127-9-16g'], ['aeonair', 'c109-29-16'], ['Zoink', 'c1-12-12g'], ['jonathangd', 'c325-73-70']], $ = s => document.querySelector(s);
+const fit = () => document.querySelectorAll('.f iframe').forEach(f => { f.style.transform = `scale(${f.parentNode.clientWidth / 1920})`; }); fit(); addEventListener('resize', fit);
+let G; const wait = setInterval(() => { G = $('#ctl').contentWindow.GDL; if (!G) return; clearInterval(wait); setup(); G.save(); $('#pl').src = 'players'; $('#ma').src = 'overlay#overlay'; setTimeout(() => win(0), 3500); }, 200);
+function setup() {
+  const S = G.state; Object.assign(S, { countIn: false, waitScreen: false, started: true, roundOver: false, results: [], round: 1, side: 'off', board: false, events: [], replay: false });
+  S.level.name = 'Ember Ridge'; S.level.aredl = '120'; S.level.revealed = true; S.level.at = Date.now() - 6e4; S.timer = { left: 212, end: 0 };
+  P.forEach(([name, icon], i) => Object.assign(S.players[i], { name, icon, avatar: '', country: '', hardest: '', cur: 0, best: [87, 42, 64, 31][i], bestT: 60 + i, bestAt: 1 + i, done: false, doneAt: 0, undo: null }));
+}
+function win(i) { setup(); G.save(); setTimeout(() => { G.act.complete(i); }, 300); }
+$('#b').innerHTML = P.map(([n], i) => `<button data-i="${i}">${n}</button>`).join('');
+onclick = e => { const b = e.target.closest('button'); if (!b || !G) return; if (b.dataset.i) return win(+b.dataset.i); setup(); if (b.dataset.v === 'board') G.state.board = true; else G.state.side = b.dataset.v; G.state.sideUntil = 0; G.save(); };
+</script></body></html>
