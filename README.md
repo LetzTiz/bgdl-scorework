@@ -21,6 +21,7 @@ js/
   starting.js           Starting Soon scene
   casters.js            Casters scene
   players.js            Players scene
+  replay.js             slow-motion replay after "Level beaten" (needs obs/replay.lua)
   gd-icon.js            a player's own cube from Geometry Dash (GDBrowser + gdicon.oat.zone), remembered in OBS
   flags.js              country flags (country-flag-icons, MIT licence)
   standings/
@@ -53,7 +54,7 @@ stinger/
 functions/              run on Cloudflare by themselves: find-level.js searches for levels that are not on AREDL,
                         player-icon.js gets a player's icon from Geometry Dash (only if js/gd-icon.js can't do it directly)
 levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
-obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started;
+obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started; replay.lua: OBS script for the replays;
                         youtube-chat.css: look of the YouTube chat in OBS
 music/                  3 free chiptunes (CC0), play until own songs are added in the control panel
 players/                player pictures, e.g. player-one.png (optional)
@@ -133,6 +134,13 @@ the points both teams would get if the round ended now. The last minute is annou
 The sidebar (standings, match day, or what the players cost in the auction, from "Price (orbs)" in the Roster tab) slides in and leaves again after 12 seconds; the time can be changed in the control panel.
 Keep the control panel open during the match: it reads the sheet and notices when the time is up.
 `overlay?bg=0#overlay` leaves the orange background away.
+
+### Replays
+
+After "Level beaten" the match scene can show the last seconds of the winner's window in slow motion. Install `obs/replay.lua` once
+(OBS > Tools > Scripts > + > choose the file, keep the file where it is) and restart OBS. The script switches on OBS' replay buffer, starts it
+together with the stream or a recording, and hands the clip over to the match scene. No extra scene or source is needed. The clips also stay
+in your recording folder. "End round" ends a replay early. The control panel says under Setup > More whether replays are ready and can switch them off.
 
 ## Players scene in OBS
 Browser source (1920×1080): `https://bgdl-standings.pages.dev/players`
