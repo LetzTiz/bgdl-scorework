@@ -25,13 +25,14 @@ function country(text) {
   return { flag: FLAGS[code] || '', name };
 }
 
-/* ---------- picture: uploaded in the control panel -> players/<name>.png/… -> GD cube ---------- */
+/* ---------- picture: uploaded in the control panel -> players/<name>.png/… -> the player's icon from Geometry Dash -> white cube ---------- */
 function drawPicture(box, p) {
-  const srcs = [p.avatar, ...['png', 'webp', 'gif', 'jpg', 'jpeg'].map(t => `players/${slug(p.name)}.${t}`)].filter(Boolean);
+  const name = String(p.gd || p.name || '').trim(), icon = name && !/^Player \d$/.test(name) && !IN_PREVIEW_SAFE() && location.protocol !== 'file:' ? 'player-icon?name=' + encodeURIComponent(name) : '';
+  const srcs = [p.avatar, ...['png', 'webp', 'gif', 'jpg', 'jpeg'].map(t => `players/${slug(p.name)}.${t}`), icon].filter(Boolean);
   const next = i => {
     if (i >= srcs.length) return;                       // the cube stays
     const img = new Image();
-    img.onload = () => box.appendChild(img);
+    img.onload = () => { if (srcs[i] === icon) { img.className = 'gd'; box.classList.add('gd'); box.querySelector('.cube').remove(); } box.appendChild(img); };
     img.onerror = () => next(i + 1);
     img.src = srcs[i];
   };
@@ -54,7 +55,7 @@ const SAMPLE = [
 let last = '';
 function drawPlayers() {
   const S = readOverlay(), players = (S && S.players) || SAMPLE;
-  const show = players.map(p => ({ name: p.name, team: p.team, country: p.country, hardest: p.hardest, avatar: p.avatar }));
+  const show = players.map(p => ({ name: p.name, team: p.team, country: p.country, hardest: p.hardest, avatar: p.avatar, gd: p.gd }));
   const key = JSON.stringify(show);
   if (key === last) return;                             // only redraw when something changed
   last = key;

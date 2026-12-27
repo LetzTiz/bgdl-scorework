@@ -49,7 +49,8 @@ logos/                  team logos, e.g. requiem-aeternam.png
 stinger/
   bgdl-stinger.webm     stinger transition for OBS (transparent, GD cube jump)
   stinger.html          its source; open it to watch the animation
-functions/              find-level.js: search for levels that are not on AREDL, runs on Cloudflare by itself
+functions/              run on Cloudflare by themselves: find-level.js searches for levels that are not on AREDL,
+                        player-icon.js gets a player's icon from Geometry Dash (GDBrowser + gdicon.oat.zone)
 levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
 obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started;
                         youtube-chat.css: look of the YouTube chat in OBS
@@ -81,11 +82,11 @@ address for all of them (not the panel from a preview and the scenes from the li
 
 The control panel has two tabs (next to each other if the window is wide enough):
 - **Live**: score and timer, best % per player, Beaten, Reveal level, End round / Next round, and what is shown on stream (Standings, Match day,
-  Race, Stats; a second click hides it). More: correct the score, own message, restart round, new match.
+  Orbs, Stats; a second click hides it). More: correct the score, own message, restart round, new match.
 - **Setup**: start time, teams, players, level. ✎ opens the fields that are normally filled in by themselves. More: rounds, minutes, tags, sheet.
 
 "Died at" + Enter raises the best % when it is higher and shows the pop-up. To correct a best %, click on the number.
-Hold the mouse over a button to see its key: P timer, 1–4 player, S stats, T / M / R sidebar, H hide.
+Hold the mouse over a button to see its key: P timer, 1–4 player, S stats, T / M / O sidebar, H hide.
 
 The control panel also fills the other scenes: team names, colours and logos are the same everywhere.
 Teams and players are chosen from lists that come from the sheet (Schedule and Roster tabs). A new team brings its players, logo,
@@ -128,7 +129,7 @@ name and best run and fills with the team colour as far as the player got; whoev
 is shown large and pale in the team colour, it comes from the same logo by itself. The bar under the scoreboard shows
 the points both teams would get if the round ended now. The last minute is announced, the last ten seconds are counted.
 
-The sidebar (standings, match day) slides in and leaves again after 12 seconds; the time can be changed in the control panel.
+The sidebar (standings, match day, or what the players cost in the auction, from "Price (orbs)" in the Roster tab) slides in and leaves again after 12 seconds; the time can be changed in the control panel.
 Keep the control panel open during the match: it reads the sheet and notices when the time is up.
 `overlay?bg=0#overlay` leaves the orange background away.
 
@@ -137,7 +138,9 @@ Browser source (1920×1080): `https://bgdl-standings.pages.dev/players`
 - Shows the four players from the control panel. When you pick a name there, country and hardest come from the Roster tab.
 - Pictures: upload them in the control panel (circle next to the name) or put them into `players/`,
   named like the player in lower case with dashes: "Player One" -> `players/player-one.png`
-- Without a picture the card shows a GD cube in the team colour
+- Without a picture the card shows the player's own icon from Geometry Dash. It is looked up under the player name. If the name in
+  Geometry Dash is another one: type it under ✎ in the control panel, or add a column "GD name" anywhere in the Roster tab and fill it in where needed
+- No such player in Geometry Dash, or the lookup can't be reached: a white cube on the team colour
 
 ## Starting Soon scene in OBS
 Browser source (1920×1080): `https://bgdl-standings.pages.dev/starting`

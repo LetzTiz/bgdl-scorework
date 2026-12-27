@@ -35,10 +35,13 @@
 
 /* ---------- top bar ---------- */
 .top { position: absolute; left: 0; right: 0; top: 0; height: 72px }
-.cap { position: absolute; top: 9px; display: flex; flex-direction: column; gap: 5px; max-width: 190px; white-space: nowrap }
+.cap { position: absolute; top: 5px; height: 62px; display: flex; flex-direction: column; justify-content: space-between; max-width: 190px; white-space: nowrap; text-transform: uppercase }
 .cap.l { left: 16px } .cap.r { right: 16px; text-align: right }
 .cap b { font-size: 33px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis }
-.cap small { font-size: 19px }
+.stage .cap small { font-size: 28px; letter-spacing: .02em; color: #ffd9b0 }
+.stage .turns { position: relative; display: block; height: 28px; overflow: hidden } .turns span { position: absolute; right: 0; animation: turns 16s var(--d) infinite both } .turns span + span { animation-name: turns2 }
+@keyframes turns { 0%, 47% { transform: none } 50%, 97% { transform: translateY(-110%) } 97.01% { transform: translateY(110%) } }
+@keyframes turns2 { 0%, 47% { transform: translateY(110%) } 50%, 97% { transform: none } 100% { transform: translateY(-110%) } }
 
 /* scoreboard: hangs over the upper windows */
 .bug { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: grid; grid-template-columns: 506px auto 506px; height: 128px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)) }
@@ -51,10 +54,20 @@
 .tm .logo { width: 104px; height: 104px; object-fit: contain; flex: none }
 .tm.a { justify-content: flex-end; padding: 0 22px 8px 40px; clip-path: polygon(0 0, 100% 0, 100% 100%, 42px 100%) }
 .tm.b { padding: 0 40px 8px 22px; clip-path: polygon(0 0, 100% 0, calc(100% - 42px) 100%, 0 100%) }
-/* tug of war under the scoreboard: who would get how many points if the round ended now */
-.tug { position: absolute; left: 42px; right: 42px; top: 100%; height: 34px; background: var(--b); clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 100%, 11px 100%); display: flex; align-items: center }
-.tug i { font-style: normal; height: 100%; display: flex; align-items: center; justify-content: space-between; padding: 0 14px 0 22px; border-right: 6px solid #fff; transition: width .9s cubic-bezier(.3,1.35,.5,1) }
-.tug b { font-size: 31px } .tug > b { padding-left: 14px } .stage .tug small { font-size: 23px; color: inherit; letter-spacing: .04em }
+/* points if the round ended now: arrows push the slanted edge, the numbers hang below the teams (js/overlay.js, tugHTML) */
+.tug { position: absolute; left: 42px; right: 42px; top: 100%; height: 28px }
+.half { position: absolute; inset: 0; overflow: hidden }
+.half.a { background: linear-gradient(90deg, color-mix(in srgb, var(--v) 45%, var(--ink)), var(--v) calc(var(--x) - 4%)); clip-path: polygon(0 0, calc(var(--x) + 6px) 0, calc(var(--x) - 6px) 100%, 9px 100%) }
+.half.b { background: linear-gradient(270deg, color-mix(in srgb, var(--v) 45%, var(--ink)), var(--v) calc(100% - var(--x) - 4%)); clip-path: polygon(calc(var(--x) + 6px) 0, 100% 0, calc(100% - 9px) 100%, calc(var(--x) - 6px) 100%) }
+.half i { position: absolute; top: 0; bottom: 0; left: -92px; right: -92px; opacity: .28; background: color-mix(in srgb, var(--v) 45%, #fff); -webkit-mask: var(--m) 0 0 / 46px 28px repeat-x; mask: var(--m) 0 0 / 46px 28px repeat-x; animation: push 1.6s linear infinite; will-change: transform }
+.half.a i { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='28'%3E%3Cpath d='M8 0h11l12 14-12 14H8l12-14z'/%3E%3C/svg%3E") }
+.half.b i { --m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='28'%3E%3Cpath d='M38 0H27L15 14l12 14h11L26 14z'/%3E%3C/svg%3E"); animation-direction: reverse }
+.la .half.a i, .lb .half.b i { opacity: .55; animation-duration: .8s }
+@keyframes push { to { transform: translateX(46px) } }
+.tug u { position: absolute; top: 0; bottom: 0; left: var(--x); width: 20px; margin-left: -8px; background: #fff; clip-path: polygon(12px 0, 20px 0, 8px 100%, 0 100%) }
+.half, .tug u { transition: clip-path .9s cubic-bezier(.3,1.25,.5,1), left .9s cubic-bezier(.3,1.25,.5,1) }
+.tug b { position: absolute; top: 0; width: 82px; height: 46px; line-height: 47px; font-size: 42px; text-align: center; color: var(--w); background: var(--v); clip-path: polygon(0 0, 100% 0, calc(100% - 15px) 100%, 15px 100%) }
+.tug .ta { left: 0 } .tug .tb { right: 0 }
 /* score · timer · score */
 .mid { display: flex }
 .mid span { width: 118px; text-align: center; background: var(--orange); font-size: 112px; line-height: 128px }
@@ -88,14 +101,15 @@
 .full { color: var(--w); background: linear-gradient(0deg, color-mix(in srgb, var(--v) 82%, var(--ink)), var(--v) 60%); transition: clip-path .9s cubic-bezier(.3,1.25,.5,1);
   clip-path: polygon(0 calc((1 - var(--n)) * (100% - 16px) + var(--l)), 100% calc((1 - var(--n)) * (100% - 16px) + var(--r)), 100% 100%, 0 100%) }
 .nm b { position: absolute; left: 50%; top: calc(50% - 17px); writing-mode: vertical-rl; line-height: 64px; letter-spacing: .02em; white-space: nowrap; transform: translate(-50%,-50%) } .left .nm b { transform: translate(-50%,-50%) rotate(180deg) }
+.nm b.us { left: calc(50% + 4px) } .left .nm b.us { left: calc(50% - 4px) }        /* room for _ on the side of the window */
 .pc { position: absolute; left: 0; right: 0; bottom: 6px; font-size: 46px; line-height: 50px; white-space: nowrap }
 .won .sign { --l: 0px; --r: 0px } .won .full { top: 65px; color: var(--ink); background: linear-gradient(0deg, #e0992a, var(--gold) 60%) }
 .stage .av { width: 40px; height: 40px; font: 400 20px/1 var(--disp) }
 /* older OBS versions can't mix colours */
-@supports not (color: color-mix(in srgb, red, blue)) { .tm { background: var(--ink) } .lay { color: #fff; background: var(--ink) } .lay.full { color: var(--on); background: var(--tc) } }
+@supports not (color: color-mix(in srgb, red, blue)) { .tm { background: var(--ink) } .half, .tug b { background: var(--v) } .pr { background: var(--c) } .lay { color: #fff; background: var(--ink) } .lay.full { color: var(--on); background: var(--tc) } }
 
 /* ---------- sidebar ---------- */
-.rail { position: absolute; left: 1580px; top: 162px; width: 340px; height: 918px; background: var(--ink); box-shadow: 0 0 60px rgba(0,0,0,.55); display: flex; flex-direction: column }
+.rail { position: absolute; left: 1580px; top: 174px; width: 340px; height: 906px; background: var(--ink); box-shadow: 0 0 60px rgba(0,0,0,.55); display: flex; flex-direction: column }
 .rail.off { transform: translateX(125%) }
 .rail h4 { height: 60px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; background: var(--orange); font: inherit; text-transform: uppercase; white-space: nowrap }
 .rail h4 b { font-size: 34px } .rail h4 small { font-size: 19px; color: #fff }
@@ -106,12 +120,11 @@
 @keyframes railout { from { transform: none } to { transform: translateX(125%) } }
 .rail .none { margin: auto; color: var(--soft) }
 
-/* level race: one column per player */
-.bars { flex: 1; display: flex; gap: 12px }
-.vb { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0 }
-.vb > b { font-size: 28px } .vb > span { font-size: 28px; color: var(--soft) }
-.vb .av { width: 44px; height: 44px; font-size: 21px }
-.vb.won > b { color: var(--gold) }
+/* auction prices: one panel per player, like the scoreboard */
+.prices { flex: 1; display: flex; flex-direction: column; gap: 12px; margin: 0 -16px -16px } .rail[data-view] .prices { margin-top: -4px }
+.pr { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 22px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) var(--k), var(--ink)), color-mix(in srgb, var(--c) 24%, var(--ink)) 80%); box-shadow: inset 10px 0 0 var(--v) }
+.pr b { padding-left: 8px; white-space: nowrap; text-shadow: 0 3px 0 rgba(0,0,0,.4) } .pr strong { padding-left: 8px; font-weight: 400; font-size: 100px; line-height: .95; white-space: nowrap; text-shadow: 0 4px 0 rgba(0,0,0,.35) } .pr strong.w { font-size: 58px; text-transform: uppercase }
+.stage .pr small { margin-left: 10px; font-size: 40px; color: #ffe6c4; text-transform: uppercase }
 
 /* standings */
 .table { flex: 1; display: flex; flex-direction: column; margin: -8px }
@@ -178,7 +191,7 @@
 .waitl canvas { position: absolute; left: 0; bottom: 42px; width: 1920px; height: 420px }
 
 /* 3 - 2 - 1 - GO */
-.count { position: absolute; inset: 0; clip-path: path(evenodd, 'M64 162H1856V1080H64Z'); background: rgba(16,4,1,.62); animation: fade .25s ease-out both; transition: background .3s }
+.count { position: absolute; inset: 0; clip-path: path(evenodd, 'M64 156H1856V1080H64Z'); background: rgba(16,4,1,.62); animation: fade .25s ease-out both; transition: background .3s }
 .count.go { background: rgba(16,4,1,0) }
 .count > div { position: absolute; left: 690px; top: 368px; width: 540px; height: 500px; display: grid; place-items: center; background: var(--ink); border: solid var(--bright); border-width: 0 10px; transform: skewX(-18deg); animation: countin .25s cubic-bezier(.2,.9,.3,1) both }
 .count b { font-size: 430px; line-height: 1; transform: skewX(18deg); animation: slamk .3s cubic-bezier(.2,.9,.3,1) both }
@@ -196,7 +209,7 @@
 @keyframes alarm { 0%, 45% { border-width: 9px; border-color: #ff3b30 } 55%, 100% { border-width: 3px; border-color: var(--tc) } }
 
 /* drops out of the scoreboard */
-.drop { position: absolute; left: 470px; top: 162px; width: 980px; height: 236px; overflow: hidden }
+.drop { position: absolute; left: 470px; top: 156px; width: 980px; height: 236px; overflow: hidden }
 .drop::before, .drop > div { content: ""; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 77px) 100%, 77px 100%); animation: dropin .5s cubic-bezier(.2,.8,.2,1) both }
 .drop::before { background: var(--tc) }
 .drop > div { bottom: 9px; background: var(--ink); animation-delay: .08s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px }
@@ -220,7 +233,7 @@
 .wcard.below > div { --from: -101% } .wcard.above > div { --from: 101%; padding-top: 90px }   /* above: keeps clear of the scoreboard */
 @keyframes cardin { from { transform: translateY(var(--from)) } }
 .face { position: relative; flex: none; width: 400px; background: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - 72px) 100%, 0 100%); display: grid; place-items: center; padding-right: 36px }
-.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover } .face img.gd { inset: 0 36px 0 0; margin: auto; width: 230px; height: 230px; object-fit: contain }
 .cube { width: 210px; height: 210px; border: 9px solid #fff; border-radius: 12px; padding: 9px }
 .cube i { display: grid; place-items: center; width: 100%; height: 100%; background: #fff }
 .cube i::before { content: ""; width: 32px; height: 32px; background: #fff; box-shadow: 0 0 0 28px var(--ink) }
@@ -356,7 +369,7 @@
 .board td { height: 96px; padding: 0 14px; text-align: center; font-size: 42px; border-top: 1px solid var(--line) }
 .board .l { text-align: left }
 .board .rk { width: 130px; padding-left: 0 } .board .rk span { display: grid; place-items: center; width: 104px; height: 95px; background: var(--tc); color: var(--on); text-transform: uppercase }
-.board .who .av { display: inline-grid; vertical-align: middle; width: 60px; height: 60px; font-size: 28px; margin-right: 18px } .board .who img.av { display: inline-block }
+.board .who .av { display: inline-grid; vertical-align: middle; width: 60px; height: 60px; font-size: 28px; margin-right: 18px } .board .who img.av { display: inline-block } .board .who img.gd { padding: 8px }
 .board .bst { width: 400px; white-space: nowrap }
 .meter { display: inline-block; vertical-align: middle; width: 250px; height: 16px; margin-right: 20px; background: rgba(255,255,255,.12) } .meter i { display: block; height: 100%; background: var(--tc) }
 .board .pts { color: var(--gold); font-size: 50px; padding-right: 40px }
