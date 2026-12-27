@@ -100,6 +100,8 @@ html.mode-control,body.mode-control{background:#070910;overflow-y:auto;height:au
 .ctl .opt{display:flex;align-items:center;gap:6px;min-height:34px;font:500 13px var(--ui)}
 .ctl .opt + .opt,.ctl .opt + .line{margin-top:6px}
 .ctl .opt span{flex:1;min-width:0}
+.ctl .opt span small{display:block;margin-top:2px;font-size:12px;opacity:.7}
+.ctl .opt span small:empty{display:none}
 .ctl .opt input[type=number],.ctl .opt input[maxlength]{width:64px;flex:none;text-align:center}
 .ctl .opt input[data-k=league]{flex:1.6}
 

@@ -33,6 +33,7 @@ const DEFAULT = {
   sideUntil: 0,
   started: false,         // the round has started (Start was pressed)
   waitScreen: true,       // waiting screen instead of the game windows until the round starts
+  replay: true,           // slow-motion replay after "Level beaten" (needs obs/replay.lua)
   countIn: true,          // 3-2-1-GO when a round starts
   normalLogos: {},        // teams that use the normal logo instead of the one cut out for the stream {slug: 1}
   roster: [],             // players of both teams from the Roster tab
@@ -421,7 +422,7 @@ function showEvent(ev){
     dur = ev.kind==='lead' ? 2600 : 2200;
   } else {
     fx.querySelectorAll('.win,.drop').forEach(o=>o.remove());
-    if(ev.kind==='win') fx.querySelectorAll('.toast').forEach(o=>o.remove());
+    if(ev.kind==='win'){ fx.querySelectorAll('.toast').forEach(o=>o.remove()); Replay.win(ev); }
     if(ev.kind==='win'){          // level beaten: winner's window in gold, card in the team mate's window, opponents dark
       const p = S.players[ev.p], at = i => `left:${FRAMES[i][0]}px;top:${FRAMES[i][1]}px`;
       const mate = ev.p^1, others = [0,1,2,3].filter(i=>i!==ev.p&&i!==mate), pic = pictureFor(p);
@@ -770,6 +771,7 @@ function buildControl(){
         <div class="opt"><span>Team tags</span><input data-k="teams.A.tag" maxlength="5"><input data-k="teams.B.tag" maxlength="5"></div>
         <label class="opt"><span>Waiting screen until the round starts</span><input type="checkbox" id="waitScreen"></label>
         <label class="opt"><span>3-2-1-GO at the start of a round</span><input type="checkbox" id="countIn"></label>
+        <label class="opt"><span>Replay after a win<small id="rpInfo"></small></span><input type="checkbox" id="replayOn"></label>
         <label class="opt"><span>Count this match live in the standings</span><input type="checkbox" id="liveT"></label>
         <div class="opt"><span>Google Sheet</span><input data-k="sheetUrl" style="flex:1"><button data-a="sheet">Reload</button></div>
       </details>
@@ -857,6 +859,7 @@ function buildControl(){
   Music.panel(app.querySelector('#musicSetup'),app.querySelector('#musicLive'));
   app.querySelector('#liveT').addEventListener('change',()=>act.liveTable());
   app.querySelector('#countIn').addEventListener('change',e=>{ S.countIn=e.target.checked; save(); });
+  app.querySelector('#replayOn').addEventListener('change',e=>{ S.replay=e.target.checked; save(); });
   app.querySelector('#waitScreen').addEventListener('change',e=>{ S.waitScreen=e.target.checked; save(); });
   app.querySelector('[data-k=sheetUrl]').addEventListener('change',()=>loadSheet());
   app.querySelectorAll('[data-team]').forEach(el=>picker(el,v=>setTeam(el.dataset.team,v)));
@@ -1128,7 +1131,7 @@ function syncControl(){
   const tw=twins.filter(l=>norm(l.name)===norm(L.name) && l.id!==String(L.id)).slice(0,4).map(l=>`<button data-a="twin" data-id="${esc(l.id)}">${esc([l.creator&&`by ${l.creator}`,l.place?`#${l.place}`:l.diff].filter(Boolean).join(' · '))}</button>`).join('');
   const tb2=$('#lvTwins'); if(tb2.innerHTML!==tw) tb2.innerHTML=tw;
   $('#bBoard').classList.toggle('on',S.board); ['prices','standings','matchday'].forEach(v=>$('#sv-'+v).classList.toggle('on',S.side===v));
-  $('#liveT').checked=S.liveInTable; $('#countIn').checked=S.countIn; $('#waitScreen').checked=S.waitScreen;
+  $('#liveT').checked=S.liveInTable; $('#countIn').checked=S.countIn; $('#waitScreen').checked=S.waitScreen; $('#replayOn').checked=S.replay; $('#rpInfo').textContent=S.replay?Replay.status():'';
   // only says something when something is wrong
   const st=S.sheetStatus||'', ss=$('#sheetStatus');
   ss.textContent = !S.sheetUrl ? 'No Google Sheet linked.' : st.startsWith('err:') ? `Could not load the Google Sheet${S.matches?', showing the last data':''}.` : S.matches&&!thisMatch() ? 'These two teams don’t play each other in the schedule.' : '';

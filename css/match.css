@@ -377,3 +377,13 @@
 .board tr.won .bst { color: var(--gold) }
 
 @media (prefers-reduced-motion: reduce) { .drift i, .stage .live, .mid .clock { animation: none } }
+
+/* replay after "Level beaten": the winner's window cut out of the stream picture, in slow motion (js/replay.js) */
+.rfield { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(26,7,2,.3), rgba(26,7,2,.86)), var(--tc); animation: fade .3s linear .5s both }
+.rbox { position: absolute; left: 120px; top: 84px; width: 1680px; height: 840px; overflow: hidden; background: var(--ink); box-shadow: 0 0 0 10px var(--ink), 0 30px 70px rgba(0,0,0,.45); animation: fade .3s linear .5s both }
+.rbox i { position: absolute; left: 0; bottom: 0; height: 12px; width: 100%; background: #fff; transform-origin: 0 0; animation: rbar var(--secs) linear .55s both }
+@keyframes rbar { from { transform: scaleX(0) } }
+.replay .tag { top: 124px; animation-delay: .7s } .replay .tag em { display: inline-block; width: 30px; height: 30px; margin-right: 24px; border-radius: 50%; background: var(--red); vertical-align: 5px; animation: pulse 1.4s infinite }
+.rname { position: absolute; left: 0; bottom: 56px; height: 190px; display: flex; align-items: center; gap: 36px; padding: 0 110px 0 84px; background: var(--tc); color: var(--on); clip-path: polygon(0 0, 100% 0, calc(100% - 62px) 100%, 0 100%); text-transform: uppercase; white-space: nowrap; animation: tagin .5s cubic-bezier(.2,.85,.2,1) .85s both }
+.rface { width: 150px; height: 150px; display: grid; place-items: center } .rface img { max-width: 100%; max-height: 100%; object-fit: contain } .rface .cube { width: 130px; height: 130px }
+.replay .foot { bottom: 56px; line-height: 104px; font-size: 76px; animation-delay: 1s } .stage.fx2 .replay .foot small { margin-right: 18px; font-size: 44px; color: #fff; letter-spacing: .02em }
