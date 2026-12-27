@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>GD-Icon-Test</title>
+<style>
+  body { margin: 0; padding: 24px 20px 40px; background: #1a0702; color: #fff; font: 500 17px/1.45 system-ui, sans-serif; max-width: 560px }
+  h1 { font-size: 24px; margin: 0 0 6px } p { margin: 0 0 18px; color: #e6cdbd }
+  form { display: flex; gap: 10px; margin-bottom: 22px } input { flex: 1; min-width: 0; font: inherit; padding: 12px 14px; border: 1px solid #7a3b18; background: #2b0f05; color: #fff; border-radius: 6px }
+  button { font: inherit; font-weight: 700; padding: 12px 18px; border: 0; border-radius: 6px; background: #f39a2e; color: #1a0702 }
+  section { border-top: 1px solid #5a2a12; padding: 16px 0 } h2 { font-size: 19px; margin: 0 0 8px } .row { display: flex; align-items: center; gap: 12px; padding: 6px 0 }
+  .row img { width: 52px; height: 52px; object-fit: contain } .row i { width: 52px; height: 52px; display: grid; place-items: center; font-style: normal; font-size: 24px } .row small { display: block; color: #c9a893; word-break: break-word; font-size: 13px }
+</style></head><body>
+<h1>GD-Icon-Test 2</h1><p>Alle Wege werden einzeln getestet. Bitte einen Screenshot der ganzen Seite schicken.</p>
+<form><input id="n" value="LetzTiz" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Name in Geometry Dash"><button>Testen</button></form>
+<div id="out"></div>
+<script src="js/gd-icon.js"></script>
+<script>
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const load = src => new Promise(ok => { const i = new Image(), t = setTimeout(() => ok(false), 12000); i.onload = () => { clearTimeout(t); ok(true); }; i.onerror = () => { clearTimeout(t); ok(false); }; i.src = src; });
+async function one(name, box) {
+  box.innerHTML = `<h2>${esc(name)}</h2>`;
+  const row = (label, ok, detail, src) => { const d = document.createElement('div'); d.className = 'row'; d.innerHTML = `${ok && src ? `<img src="${esc(src)}" alt="">` : `<i>${ok ? '✓' : '✗'}</i>`}<div>${esc(label)}<small>${esc(detail || '')}</small></div>`; box.append(d); };
+  let p = null, why = ''; const base = 'https://gdbrowser.com/';
+  try { const r = await fetch(base + 'api/profile/' + encodeURIComponent(name)), t = (await r.text()).trim(); why = r.status + ' ' + t.slice(0, 70); p = t === '-1' ? 'none' : JSON.parse(t); } catch (e) { why = why || String(e.message || e); }
+  row('1. Profil direkt', p && p !== 'none', p === 'none' ? 'Diesen Namen gibt es in Geometry Dash nicht' : p ? `${p.username}, Icon ${p.icon}, Farben ${p.col1}/${p.col2}` : why);
+  const c = (rgb, n) => rgb && rgb.r !== undefined ? '#' + [rgb.r, rgb.g, rgb.b].map(v => (+v).toString(16).padStart(2, '0')).join('') : String(+n || 0), q = p && p !== 'none' ? p : { icon: 133, col1: 8, col2: 12 };
+  const drawn = 'https://gdicon.oat.zone/icon.png?' + new URLSearchParams({ type: 'cube', value: +q.icon || 1, color1: c(q.col1RGB, q.col1), color2: c(q.col2RGB, q.col2) });
+  row('2. Zeichner' + (q === p ? '' : ' (Beispiel-Icon)'), await load(drawn), 'gdicon.oat.zone', drawn);
+  const own = base + 'icon/' + encodeURIComponent(name) + '?size=auto'; row('3. Bild von GDBrowser', await load(own), 'gdbrowser.com/icon', own);
+  let info = ''; try { const r = await fetch('player-icon?info=1&name=' + encodeURIComponent(name)), t = await r.text(); try { const d = JSON.parse(t); info = d.error ? `${d.error} (${d.profile || '–'}${d.answer ? ', ' + d.answer : ''}${d.picture ? ', ' + d.picture : ''})` : 'ok'; } catch (e) { info = r.status + ' ' + t.slice(0, 80); } } catch (e) { info = String(e.message || e); }
+  const srv = 'player-icon?name=' + encodeURIComponent(name); row('4. Unser Server', info === 'ok' && await load(srv), info, srv);
+  const src = await GDIcon.look(name).then(r => r.src); row('Im Overlay erscheint', !!src, src ? '' : 'der weiße Würfel', src);
+}
+async function test(e) { e && e.preventDefault(); const names = [document.querySelector('#n').value.trim(), 'RobTop'].filter(Boolean); const out = document.querySelector('#out'); out.innerHTML = ''; for (const n of names) { const s = document.createElement('section'); out.append(s); await one(n, s); } }
+document.querySelector('form').onsubmit = test; test();
+</script></body></html>
