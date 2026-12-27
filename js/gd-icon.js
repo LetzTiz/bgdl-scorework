@@ -1,56 +1,27 @@
-/* A player's own cube from Geometry Dash, used by the match scene, the control panel and the players scene.
-
-   GDIcon.find(name) -> address of the picture, or null if there is none.   GDIcon.state(name) -> {why, user} for the control panel.
-
-   The browser asks by itself: OBS sits behind a normal internet connection, while Cloudflare's servers are often locked out by the
-   Geometry Dash sites. The ways are tried one after the other, the first one with a picture wins:
-     1. profile from GDBrowser, drawn by gdicon.oat.zone (knows the newest cubes)
-     2. the picture GDBrowser draws itself
-     3. our own Cloudflare function (functions/player-icon.js)
-   What was found is remembered in OBS: for a day it is not asked for again, and after that it stays as long as nothing newer can be loaded.
-   No permission from the sites is needed for the pictures themselves, only for reading the profile. */
+/* A player's cube from Geometry Dash, described by a short code: c<cube>-<color 1>-<color 2>, with a g at the end for glow, e.g. c133-8-12g.
+   Players put it together on /icon (icon.html); it goes into the column "Icon" of the Roster tab or under ✎ into the control panel.
+   gdicon.oat.zone draws the cube. The profiles in the game can't be read automatically: GDBrowser and the game's servers lock out other programs. */
 const GDIcon = (() => {
-  const SITE = 'https://gdbrowser.com/', RENDER = 'https://gdicon.oat.zone/icon.png', DAY = 864e5, KEY = 'gdleague-icon-';
-  const running = {}, states = {}, id = n => String(n || '').trim().toLowerCase();
-  const read = k => { try { return JSON.parse(localStorage.getItem(KEY + k)); } catch (e) { return null; } };
-  const write = (k, v) => { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* full or blocked: ask again next time */ } };
+  const RENDER = 'https://gdicon.oat.zone/icon.png', CUBES = 485;
+  // the colors of the game, the position in the list is their number
+  const COLORS = (`7dff00 00ff00 00ff7d 00ffff 007dff 0000ff 7d00ff ff00ff ff007d ff0000 ff7d00 ffff00 ffffff b900ff ffb900 000000 00c8ff afafaf 5a5a5a ff7d7d 00af4b
+    007d7d 004baf 4b00af 7d007d af004b af4b00 7d7d00 4baf00 ff4b00 963200 966400 649600 009664 006496 640096 960064 960000 009600 000096 7dffaf 7d7dff
+    fffa7f fa7fff 00ffc0 50320e cda576 b680ff ff3a3a 4d4d8f 000a4c fdd4ce beb5ff 700000 520200 380106 804f4f 7a3535 512424 a36246 754936 563528 ffb972
+    ffa040 66311e 5b2700 472000 a77b4d 6d5339 513e2a ffffc0 fde0a0 c0ffa0 b1ff6d c0ffe0 94ffe4 43a18a 316d5f 265449 006000 004000 006060 004040 a0ffff
+    010770 00496d 00324c 002638 5080ad 335375 233c56 e0e0e0 3d068c 370860 404040 6f49a4 54367f 422a63 fcb5ff af57af 824382 5e315e 808080 66033e 470134
+    d2ff32 76bdff`).split(/\s+/);
 
-  // a colour as the renderer wants it: rrggbb if the profile has it, else its number in the game
-  const colour = (rgb, n) => rgb && rgb.r !== undefined ? '#' + [rgb.r, rgb.g, rgb.b].map(v => (+v).toString(16).padStart(2, '0')).join('') : String(+n || 0);
-  const drawn = p => RENDER + '?' + new URLSearchParams({ type: 'cube', value: +p.icon, color1: colour(p.col1RGB, p.col1), color2: colour(p.col2RGB, p.col2),
-    ...(p.glow ? { color3: colour(p.colGRGB || p.col2RGB, p.colG ?? p.col2), glow: 1 } : {}) });
-  const own = name => SITE + 'icon/' + encodeURIComponent(name) + '?size=auto';
-
-  const picture = (src, ms = 9000) => new Promise(ok => {              // true if there really is a picture behind the address
-    const img = new Image(), t = setTimeout(() => ok(false), ms);
-    img.onload = () => { clearTimeout(t); ok(img.naturalWidth > 1); }; img.onerror = () => { clearTimeout(t); ok(false); }; img.src = src;
-  });
-  async function profile(name) {                                       // the profile, 'none' if there is no such player, null if GDBrowser can't be reached
-    try {
-      const r = await fetch(SITE + 'api/profile/' + encodeURIComponent(name), { signal: AbortSignal.timeout(8000) }), body = (await r.text()).trim();
-      if (body === '-1' || r.status === 404) return 'none';
-      const p = JSON.parse(body); return p && +p.icon ? p : null;
-    } catch (e) { return null; }
+  function parse(code) {                               // -> {cube, a, b, glow}, or null if it is not a code
+    const m = /^\s*c?\s*(\d{1,3})[^\da-z]+(\d{1,3})[^\da-z]+(\d{1,3})\s*(g?)[a-z]*\s*$/i.exec(String(code || ''));
+    if (!m) return null;
+    const o = { cube: +m[1], a: +m[2], b: +m[3], glow: !!m[4] };
+    return o.cube >= 1 && COLORS[o.a] && COLORS[o.b] ? o : null;
   }
-  async function look(name, report = () => {}) {                       // report(step, ok, detail) is for the test page
-    const p = await profile(name); report('profile', p === 'none' ? 'none' : !!p, p && p.username);
-    if (p === 'none') return { why: 'none' };
-    const ways = p ? [['drawn', drawn(p)], ['own', own(p.username || name)], ['server', 'player-icon?name=' + encodeURIComponent(name)]]
-                   : [['server', 'player-icon?name=' + encodeURIComponent(name)], ['own', own(name)]];
-    for (const [step, src] of ways) { const ok = await picture(src); report(step, ok, src); if (ok) return { src, user: p && p.username || name }; }
-    return { why: 'offline' };
+  const code = o => `c${o.cube}-${o.a}-${o.b}${o.glow ? 'g' : ''}`;       // the c in front keeps Google Sheets from making a date of it
+  const color = n => n < 44 ? String(n) : '#' + COLORS[n];                // the newer colors by value
+  function url(o) {                                    // address of the picture, for a code or for {cube, a, b, glow}; '' if there is none
+    if (typeof o === 'string' || !o) o = parse(o); if (!o) return '';
+    return RENDER + '?' + new URLSearchParams({ type: 'cube', value: o.cube, color1: color(o.a), color2: color(o.b), ...(o.glow ? { color3: color(o.b), glow: 1 } : {}) });
   }
-  function find(name) {
-    const k = id(name), old = k && read(k);
-    if (!k || /^player \d$/.test(k)) return Promise.resolve(null);
-    return running[k] = running[k] || (async () => {
-      const usable = old && old.src && await picture(old.src);
-      if (usable && Date.now() - old.at < DAY) { states[k] = old; return old.src; }
-      const r = await look(String(name).trim());
-      if (r.src) { write(k, { ...r, at: Date.now() }); states[k] = r; return r.src; }
-      states[k] = r; setTimeout(() => delete running[k], 6e4);           // ask again in a minute at the earliest
-      return r.why === 'offline' && usable ? old.src : null;
-    })();
-  }
-  return { find, look, state: name => states[id(name)] || null };
+  return { parse, code, url, COLORS, CUBES };
 })();

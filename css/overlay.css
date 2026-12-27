@@ -67,6 +67,10 @@ html.mode-control,body.mode-control{background:#070910;overflow-y:auto;height:au
 .ctl .line.more{flex-wrap:wrap}
 .ctl .line.more input{flex:1 1 70px}
 .ctl .line.more input.wide{flex:1 0 100%}
+.ctl .line.more .brk{flex:1 0 100%;height:0}
+.ctl .picker{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:#1a0702}
+.ctl .picker>div{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#070910}
+.ctl .picker iframe{flex:1;width:100%;border:0}
 .ctl .line.more .gdsay{order:-1;flex:1 0 100%;font-size:12px;opacity:.75}
 .ctl .line.more .gdsay:empty{display:none}
 .av.gd{object-fit:contain;padding:4px;box-sizing:border-box;border-radius:22%}
