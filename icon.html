@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beans GD League – Your icon</title>
+<link rel="stylesheet" href="css/icon.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Your icon</h1>
+    <p>Pick the cube and colors you use in Geometry Dash. Then copy the code and send it to the league.</p>
+  </header>
+
+  <section class="now">
+    <div class="show"><img id="big" alt="Your icon"><span id="busy" hidden>Loading</span></div>
+    <div class="colors">
+      <div class="tabs" role="group" aria-label="Which color">
+        <button id="t1" aria-pressed="true"><i></i>Color 1</button><button id="t2" aria-pressed="false"><i></i>Color 2</button>
+        <label><input type="checkbox" id="glow"> Glow</label>
+      </div>
+      <div class="sw" id="sw" role="group" aria-label="Colors"></div>
+    </div>
+  </section>
+
+  <section class="all">
+    <div class="pager"><h2>Cube</h2><button id="prev" aria-label="Previous page">‹</button><span id="page"></span><button id="next" aria-label="Next page">›</button></div>
+    <div class="cubes" id="cubes"></div>
+  </section>
+</main>
+<footer><img id="small" alt=""><code id="code"></code><button id="done">Copy code</button></footer>
+<script src="js/gd-icon.js"></script>
+<script src="js/icon-picker.js"></script>
+</body>
+</html>

@@ -22,7 +22,8 @@ js/
   casters.js            Casters scene
   players.js            Players scene
   replay.js             slow-motion replay after "Level beaten" (needs obs/replay.lua)
-  gd-icon.js            a player's own cube from Geometry Dash (GDBrowser + gdicon.oat.zone), remembered in OBS
+  gd-icon.js            a player's cube from Geometry Dash, drawn from a short code (gdicon.oat.zone)
+  icon-picker.js        the page icon.html, where players put their cube together
   flags.js              country flags (country-flag-icons, MIT licence)
   standings/
     state.js            shared state
@@ -51,8 +52,7 @@ logos/                  team logos, e.g. requiem-aeternam.png
 stinger/
   bgdl-stinger.webm     stinger transition for OBS (transparent, GD cube jump)
   stinger.html          its source; open it to watch the animation
-functions/              run on Cloudflare by themselves: find-level.js searches for levels that are not on AREDL,
-                        player-icon.js gets a player's icon from Geometry Dash (only if js/gd-icon.js can't do it directly)
+functions/              run on Cloudflare by themselves: find-level.js searches for levels that are not on AREDL
 levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
 obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started; replay.lua: OBS script for the replays;
                         youtube-chat.css: look of the YouTube chat in OBS
@@ -147,9 +147,10 @@ Browser source (1920×1080): `https://bgdl-standings.pages.dev/players`
 - Shows the four players from the control panel. When you pick a name there, country and hardest come from the Roster tab.
 - Pictures: upload them in the control panel (circle next to the name) or put them into `players/`,
   named like the player in lower case with dashes: "Player One" -> `players/player-one.png`
-- Without a picture the card shows the player's own icon from Geometry Dash. It is looked up under the player name. If the name in
-  Geometry Dash is another one: type it under ✎ in the control panel, or add a column "GD name" anywhere in the Roster tab and fill it in where needed
-- No such player in Geometry Dash, or the lookup can't be reached: a white cube on the team colour
+- Without a picture the card shows the player's cube from Geometry Dash. Everybody puts it together once on `https://bgdl-standings.pages.dev/icon`
+  and gets a short code like `c133-8-12g` (cube, color 1, color 2, g = glow). The code goes into a column "Icon" anywhere in the Roster tab,
+  or into the control panel under ✎ ("Choose" opens the same page there). gdicon.oat.zone draws the cubes
+- No code, or the picture can't be loaded: a white cube on the team colour
 
 ## Starting Soon scene in OBS
 Browser source (1920×1080): `https://bgdl-standings.pages.dev/starting`

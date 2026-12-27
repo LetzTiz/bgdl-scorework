@@ -143,10 +143,10 @@ const teamVars = t => `--tc:${tc(t)};--on:${onColor(tc(t))}`;
 
 /* ---------- player pictures ----------
    uploaded in the control panel, otherwise players/<name>.png/.webp/…, otherwise the player's own cube from Geometry Dash
-   (js/gd-icon.js; looked up under the GD name if there is one, else under the player name) */
+   (js/gd-icon.js, from the icon code of the player) */
 function gdIcon(p){
-  const n=String(p.gd||p.name||'').trim(), k='gd/'+n.toLowerCase(); if(!n || /^Player \d$/.test(n) || IN_PREVIEW || location.protocol==='file:') return null;
-  if(LOGOS[k]===undefined){ LOGOS[k]=''; GDIcon.find(n).then(src=>{ LOGOS[k]=src; if(!src) setTimeout(()=>{ delete LOGOS[k]; },9e4); render(); }); }
+  const src=IN_PREVIEW?'':GDIcon.url(p.icon), k='gd/'+src; if(!src) return null;
+  if(LOGOS[k]===undefined){ LOGOS[k]=''; const img=new Image(); img.onload=()=>{ LOGOS[k]=src; render(); }; img.onerror=()=>{ LOGOS[k]=null; setTimeout(()=>{ delete LOGOS[k]; render(); },6e4); render(); }; img.src=src; }
   return LOGOS[k];
 }
 function pictureFor(p){                             // {src, gd: it is the cube}
@@ -701,9 +701,9 @@ function buildControl(){
           <div class="line">
             <label class="avbtn" data-av="${i}" title="Upload a picture"><input class="logoin" type="file" accept="image/*" data-avin="${i}"></label>
             <span class="pick"><select data-player="${i}" title="Player"></select><input placeholder="Player name" hidden></span>
-            <button class="ic" data-edit title="GD name, country, hardest, picture">✎</button>
+            <button class="ic" data-edit title="Icon, country, hardest, picture">✎</button>
           </div>
-          <div class="line more" hidden><input class="wide" data-pk="gd" data-i="${i}" placeholder="Name in Geometry Dash, if different" title="For the player's icon" autocomplete="off" spellcheck="false"><input data-pk="country" data-i="${i}" placeholder="Country"><input data-pk="hardest" data-i="${i}" placeholder="Hardest"><button class="ic" data-a="avdel" data-i="${i}" title="Remove the picture">✕</button><small class="gdsay" data-gdsay="${i}"></small></div>
+          <div class="line more" hidden><input data-pk="icon" data-i="${i}" placeholder="Icon code, e.g. c133-8-12" title="The player's cube in Geometry Dash" autocomplete="off" spellcheck="false" style="flex:2 1 150px"><button data-a="pickIcon" data-i="${i}">Choose</button><i class="brk"></i><input data-pk="country" data-i="${i}" placeholder="Country"><input data-pk="hardest" data-i="${i}" placeholder="Hardest"><button class="ic" data-a="avdel" data-i="${i}" title="Remove the picture">✕</button><small class="gdsay" data-gdsay="${i}"></small></div>
         </div>`;
   app.innerHTML = `
   <div class="ctl">
@@ -805,6 +805,7 @@ function buildControl(){
     if(a==='adj') act.adj(b.dataset.t, +b.dataset.d);
     else if(a==='complete') act.complete(i);
     else if(a==='avdel'){ remember('pic',S.players[i].name,null); S.players[i].avatar=''; save(); }
+    else if(a==='pickIcon') pickIcon(i);
     else if(a==='reloadScenes') reloadScenes();
     else if(a==='tadd') act.timerAdd(+b.dataset.d);
     else if(a==='sv') act.side(b.dataset.v);
@@ -847,8 +848,8 @@ function buildControl(){
     img.src=URL.createObjectURL(f);
   }));
   app.querySelectorAll('[data-pk]').forEach(el=>{
-    el.addEventListener(el.dataset.pk==='gd'?'change':'input',()=>{ const p=S.players[+el.dataset.i]; const k=el.dataset.pk;
-      if(k==='gd'){ p.gd=el.value.trim(); remember('gd',p.name,p.gd); fromRoster(p); return save(); }
+    el.addEventListener(el.dataset.pk==='icon'?'change':'input',()=>{ const p=S.players[+el.dataset.i]; const k=el.dataset.pk;
+      if(k==='icon'){ setIcon(p,el.value.trim()); return save(); }
       p[k] = k==='best' ? clamp(+el.value||0,0,100) : el.value;
       if(k==='best'){ p.bestT=elapsed(); p.bestAt=Date.now(); }
       save(); });
@@ -992,20 +993,20 @@ async function findLevel(byName){
   save();
 }
 
-/* Roster tab -> [{team, slot, player, country, hardest, price, gd}]. "GD name" is an optional column: the name in Geometry Dash, if it is another one */
+/* Roster tab -> [{team, slot, player, country, hardest, price, icon}]. "Icon" is an optional column with the code from /icon */
 function rosterRows(rows){
   // Google's export blanks the labels of number columns ("Slot"), so look for the text columns and use the fixed order for the rest
   const H=headerOf(rows,['team','player']); if(!H) return [];
-  const c={team:idx(H.h,'team'),slot:idx(H.h,'slot'),player:idx(H.h,'player'),country:idx(H.h,'country'),hardest:idx(H.h,'hardest'),price:idx(H.h,'price'),gd:idx(H.h,'gd name','geometry dash name')};
+  const c={team:idx(H.h,'team'),slot:idx(H.h,'slot'),player:idx(H.h,'player'),country:idx(H.h,'country'),hardest:idx(H.h,'hardest'),price:idx(H.h,'price'),icon:idx(H.h,'icon','icon code')};
   const off={team:-2,slot:-1,country:1,hardest:2,price:3}; for(const k in off) if(c[k]<0 && c.player+off[k]>=0) c[k]=c.player+off[k];
   return rows.slice(H.i+1).map(r=>{ const o={}; for(const k in c) o[k]=c[k]>=0?String(r[c[k]]??'').trim():''; return o; }).filter(x=>x.team&&x.player);
 }
-/* Country, hardest and GD name of a player from the sheet. Values typed in by hand are left alone. */
+/* Country, hardest and icon of a player from the sheet. Values typed in by hand are left alone. */
 function fromRoster(p){
   const is=r=>norm(r.player)===norm(p.name), list=S.roster||[];
   const r=list.find(r=>is(r) && norm(r.team)===norm(S.teams[p.team].name)) || list.find(is) || {}, old=p.sheet||{};
-  for(const k of ['country','hardest','gd']) if(!p[k] || p[k]===old[k]) p[k]=r[k]||'';
-  p.sheet={country:r.country||'',hardest:r.hardest||'',gd:r.gd||''};
+  for(const k of ['country','hardest','icon']) if(!p[k] || p[k]===old[k]) p[k]=r[k]||'';
+  p.sheet={country:r.country||'',hardest:r.hardest||'',icon:r.icon||''};
 }
 
 /* The control panel loads the sheet (every division and the Roster tab) and shares what the match needs with the overlay.
@@ -1037,7 +1038,7 @@ function applySheet(){
   S.roster=sheetData.roster.filter(r=>[a,b].includes(norm(r.team)));
   S.players.forEach(p=>{                             // "Player 1" … are placeholders: take the first free player of the team
     if(/^Player \d$/.test(p.name)){ const free=S.roster.find(r=>norm(r.team)===norm(S.teams[p.team].name) && !S.players.some(q=>norm(q.name)===norm(r.player)));
-      if(free){ p.name=free.player; p.avatar=recall('pic',p.name)||''; p.gd=recall('gd',p.name)||''; } }
+      if(free){ p.name=free.player; p.avatar=recall('pic',p.name)||''; p.icon=recall('icon',p.name)||''; } }
     fromRoster(p); });
 }
 
@@ -1047,7 +1048,16 @@ const memKey=(kind,name)=>`gdleague-${kind}-${slug(name)}`;
 function remember(kind,name,v){ try{ v ? localStorage.setItem(memKey(kind,name),JSON.stringify(v)) : localStorage.removeItem(memKey(kind,name)); }catch(e){} }
 function recall(kind,name){ try{ return JSON.parse(localStorage.getItem(memKey(kind,name))); }catch(e){ return null; } }
 function tagOf(name){ const w=name.replace(/['’`´]/g,'').split(/\s+/).filter(Boolean); return (w.length>1 ? w.map(x=>x[0]).join('').slice(0,3) : (w[0]||'').slice(0,4)).toUpperCase(); }
-function clearPlayer(p){ Object.assign(p,{name:`Player ${S.players.indexOf(p)+1}`,avatar:'',gd:'',country:'',hardest:'',sheet:null}); }
+function setIcon(p,code){ p.icon=code; remember('icon',p.name,code); fromRoster(p); }
+/* "Choose": the page icon.html on top of the panel, it answers with the code */
+function pickIcon(i){
+  const p=S.players[i], el=document.createElement('div'); el.className='picker';
+  el.innerHTML=`<div><b>${esc(p.name)}</b><button class="ic" title="Close">✕</button></div><iframe src="icon?in=panel&code=${encodeURIComponent(p.icon||'')}" title="Choose the icon"></iframe>`;
+  const answer=e=>{ if(e.origin===location.origin && e.source===el.querySelector('iframe').contentWindow && e.data && e.data.icon){ setIcon(p,e.data.icon); save(); close(); } };
+  const close=()=>{ el.remove(); removeEventListener('message',answer); };
+  addEventListener('message',answer); el.querySelector('button').onclick=close; document.querySelector('.ctl').append(el);
+}
+function clearPlayer(p){ Object.assign(p,{name:`Player ${S.players.indexOf(p)+1}`,avatar:'',icon:'',country:'',hardest:'',sheet:null}); }
 
 function setTeam(t, name){
   const T=S.teams[t], o=S.teams[t==='A'?'B':'A']; if(norm(name)===norm(T.name)) return;
@@ -1059,8 +1069,8 @@ function setTeam(t, name){
 }
 function setPlayer(i, name){
   const p=S.players[i], q=S.players.find(x=>x!==p && norm(x.name)===norm(name)); if(norm(name)===norm(p.name)) return;
-  if(q) for(const k of ['name','avatar','gd','country','hardest','sheet']) [p[k],q[k]]=[q[k],p[k]];      // already in another window: swap the two
-  else { clearPlayer(p); p.name=name; p.avatar=recall('pic',name)||''; p.gd=recall('gd',name)||''; fromRoster(p); }
+  if(q) for(const k of ['name','avatar','icon','country','hardest','sheet']) [p[k],q[k]]=[q[k],p[k]];      // already in another window: swap the two
+  else { clearPlayer(p); p.name=name; p.avatar=recall('pic',name)||''; p.icon=recall('icon',name)||''; fromRoster(p); }
   save();
 }
 
@@ -1117,7 +1127,7 @@ function syncControl(){
     const {src:pic,gd}=pictureFor(p), ab=$(`[data-av="${i}"]`), lp=$(`[data-lp="${i}"]`), ok=lp.querySelector('[data-a=complete]');
     fillPicker($(`[data-player="${i}"]`),[['',(S.roster||[]).filter(r=>norm(r.team)===norm(S.teams[p.team].name)).map(r=>r.player)]],p.name);
     ab.style.backgroundImage=pic?`url("${pic}")`:''; ab.classList.toggle('has',!!pic); ab.classList.toggle('gd',!!gd&&!!pic); $(`[data-a=avdel][data-i="${i}"]`).disabled=!p.avatar;
-    const gs=GDIcon.state(p.gd||p.name); $(`[data-gdsay="${i}"]`).textContent = p.avatar||!gs?'' : gs.src?`Icon of ${gs.user} found` : gs.why==='none'?`No “${p.gd||p.name}” in Geometry Dash: enter the name used there` : 'Geometry Dash can\'t be reached for the icon right now';
+    $(`[data-gdsay="${i}"]`).textContent = p.icon&&!GDIcon.parse(p.icon) ? 'This is not an icon code. Press Choose and pick the icon.' : p.icon&&!p.avatar&&gdIcon(p)===null ? 'The icon can’t be loaded right now.' : '';
     lp.style.setProperty('--tc',tc(p.team)); lp.querySelector('.nm').textContent=p.name;
     ok.textContent=p.done?'Undo':'Beaten'; ok.disabled=S.roundOver||(beaten()&&!p.done);
   });
