@@ -78,26 +78,21 @@
 @keyframes deadflash { from { box-shadow: inset 0 0 0 4px var(--red), inset 0 0 90px rgba(255,60,50,.75) } to { box-shadow: inset 0 0 0 4px transparent, inset 0 0 90px rgba(255,60,50,0) } }
 .track { flex: 1; width: 100%; position: relative; background: rgba(0,0,0,.42) }
 .track i { position: absolute; left: 0; right: 0; bottom: 0; background: var(--tc); transition: height .5s cubic-bezier(.2,.8,.2,1) }
-.track u { position: absolute; left: 0; right: 0; height: 5px; background: #fff; transition: bottom .5s }
 
-/* race column beside the window: place, progress (fill = last run, white line = best), best % */
-.lane { position: absolute; top: 0; bottom: 0; width: 64px; display: flex; flex-direction: column; background: var(--ink) }
-.left .lane { left: -64px } .right .lane { right: -64px }
-.lane .place { height: 52px; display: grid; place-items: center; background: var(--tc); color: var(--on); font-size: 32px; text-transform: uppercase }
-.lane > b { height: 48px; display: grid; place-items: center; font-size: 29px }
-.won .lane .track i { background: var(--gold) } .won .lane > b { color: var(--gold) }
-
-.first .place { background: var(--gold); color: var(--ink) }
-
-/* name plate in the outer bottom corner */
+/* sign beside the window: place, name, best run. It fills with the team colour up to the best run, and the writing turns with it (js/overlay.js, signHTML) */
+.sign { position: absolute; top: 0; bottom: 0; width: 64px; background: var(--ink); text-align: center; text-transform: uppercase; overflow: hidden }
+.left .sign { left: -64px; --l: 16px; --r: 0px } .right .sign { right: -64px; --l: 0px; --r: 16px }
+.sign .place { height: 62px; font-size: 44px; line-height: 66px } .stage .sign small { font-size: .55em; margin-left: 1px; color: inherit; letter-spacing: 0 } .stage .place small { vertical-align: .62em }
+.first .place, .won .place { background: var(--gold); color: var(--ink) }
+.lay { position: absolute; left: 0; right: 0; top: 62px; bottom: 0; color: var(--u); background: linear-gradient(180deg, color-mix(in srgb, var(--v) 12%, var(--ink)), color-mix(in srgb, var(--v) 22%, var(--ink))) }
+.full { color: var(--w); background: linear-gradient(0deg, color-mix(in srgb, var(--v) 82%, var(--ink)), var(--v) 60%); transition: clip-path .9s cubic-bezier(.3,1.25,.5,1);
+  clip-path: polygon(0 calc((1 - var(--n)) * (100% - 16px) + var(--l)), 100% calc((1 - var(--n)) * (100% - 16px) + var(--r)), 100% 100%, 0 100%) }
+.nm b { position: absolute; left: 50%; top: calc(50% - 17px); writing-mode: vertical-rl; line-height: 64px; letter-spacing: .02em; white-space: nowrap; transform: translate(-50%,-50%) } .left .nm b { transform: translate(-50%,-50%) rotate(180deg) }
+.pc { position: absolute; left: 0; right: 0; bottom: 6px; font-size: 46px; line-height: 50px; white-space: nowrap }
+.won .sign { --l: 0px; --r: 0px } .won .full { top: 65px; color: var(--ink); background: linear-gradient(0deg, #e0992a, var(--gold) 60%) }
 .stage .av { width: 40px; height: 40px; font: 400 20px/1 var(--disp) }
-.plate { position: absolute; bottom: 0; height: 58px; display: flex; align-items: center; gap: 13px; background: var(--ink) }
-.left .plate { left: 0; padding: 0 44px 0 14px; clip-path: polygon(0 0, calc(100% - 19px) 0, 100% 100%, 0 100%) }
-.right .plate { right: 0; padding: 0 18px 0 44px; clip-path: polygon(19px 0, 100% 0, 100% 100%, 0 100%) }
-.plate b { font-size: 42px; max-width: 330px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.plate span { display: flex; align-items: center; gap: 9px; margin-left: 9px; padding-left: 18px; border-left: 2px solid var(--line); font-size: 32px }
-.plate small { font-size: 20px }
-.won .plate span, .won .plate small { color: var(--gold) }
+/* older OBS versions can't mix colours */
+@supports not (color: color-mix(in srgb, red, blue)) { .tm { background: var(--ink) } .lay { color: #fff; background: var(--ink) } .lay.full { color: var(--on); background: var(--tc) } }
 
 /* ---------- sidebar ---------- */
 .rail { position: absolute; left: 1580px; top: 162px; width: 340px; height: 918px; background: var(--ink); box-shadow: 0 0 60px rgba(0,0,0,.55); display: flex; flex-direction: column }
@@ -140,7 +135,7 @@
 .gm div.l { opacity: .55 }
 
 /* ---------- pop-ups ---------- */
-/* over the player's name plate */
+/* lower corner of the player's window, beside the sign */
 .toast { position: absolute; width: 896px; height: 58px; overflow: hidden; display: flex; pointer-events: none }
 .toast.right { justify-content: flex-end }
 .toast div { min-width: 430px; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 26px; padding: 0 44px 0 20px; background: var(--tc); color: var(--on);

@@ -123,7 +123,8 @@ computer, they are not part of this project. Volume and "next song" are under Li
 stream through "Desktop Audio"; with "Control audio via OBS" in the browser source it gets its own fader instead.
 Only use songs you are allowed to use, and copy their credit into the description of the stream (NCS and most others ask for that).
 
-Who takes the lead (from 20 %) gets a band over the window, whoever dies from 80 % on a big "So close". Behind each team name in the scoreboard its logo
+Who takes the lead (from 20 %) gets a band over the window, whoever dies from 80 % on a big "So close". The sign beside each window shows place,
+name and best run and fills with the team colour as far as the player got; whoever beats the level gets it in gold with the time. Behind each team name in the scoreboard its logo
 is shown large and pale in the team colour, it comes from the same logo by itself. The bar under the scoreboard shows
 the points both teams would get if the round ended now. The last minute is announced, the last ten seconds are counted.
 
