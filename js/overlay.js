@@ -281,23 +281,43 @@ const scoreHeld = () => S.score && Date.now()<S.score.until;
 const bigLogo = t => `<div class="big">${logoImg(teamLogo(t))}</div>`;
 const tmVars = t => `--c:${tc(t)};--k:${Math.round(82-34*brightness(tc(t)))}%`;
 const shownScore = t => scoreHeld() ? S.score[t] : total(t);
+/* Sign beside each game window: place, name, best run. It turns into the team colour from the bottom up to the place, as far as the
+   player got. It is drawn twice, dark and in colour, and the coloured one is cut off at the best run: so the writing turns with it. */
+const signVars = t => { const c=tc(t), b=brightness(c), dark=b<.16;      // --v fill, --w writing on it, --u writing on the dark part. Nearly black would not show on the dark sign
+  return `--v:${b<.03?`color-mix(in srgb, ${c} 65%, #fff)`:c};--w:${dark?'#fff':'#1a0702'};--u:color-mix(in srgb, ${c} ${dark?40:80}%, #fff)`; };
+function signHTML(p, me){
+  const text = `<div class="nm"><b style="font-size:${fitSize(p.name,56,360)}px">${esc(p.name)}</b></div><div class="pc">${p.done?`<b style="font-size:${fitSize(mmss(p.bestT),46,72)}px">${mmss(p.bestT)}</b>`:`<b>${p.best}</b><small>%</small>`}</div>`;
+  return `<div class="sign"><div class="place">${String(ord(me.rank)).replace(/(\d)(\w+)/,'$1<small>$2</small>')}</div><div class="lay">${text}</div><div class="lay full" style="--n:${p.done?1:p.best/100}">${text}</div></div>`;
+}
+// wide names: smaller, until they fit between the place and the number
+function fitNames(root){ root.querySelectorAll('.nm b').forEach(e=>{ const h=e.offsetHeight; if(h>344) e.style.fontSize=Math.floor(parseFloat(e.style.fontSize)*344/h)+'px'; }); }
+// a new best run: the number counts up and the sign lights up for a moment
+function countUp(root){
+  const was=root.bests, up=root.up||(root.up={}); root.bests=S.players.map(p=>p.best);
+  S.players.forEach((p,i)=>{
+    if(p.done || !was || p.best<=was[i]){ if(p.done || (was && p.best<was[i])) delete up[i]; return; }
+    up[i]={from:was[i],t:Date.now()};
+    root.querySelector(`.p${i} .full`)?.animate([{filter:'brightness(1.6)'},{filter:'none'}],{duration:800,easing:'ease-out'});
+  });
+  const step=()=>{ let more=false;
+    for(const i in up){ const u=up[i], k=Math.min(1,(Date.now()-u.t)/700), n=Math.round(u.from+(S.players[i].best-u.from)*(1-(1-k)**3));
+      root.querySelectorAll(`.p${i} .pc b`).forEach(e=>e.textContent=n); if(k<1) more=true; else delete up[i]; }
+    root.counting=more; if(more) requestAnimationFrame(step); };
+  if(Object.keys(up).length) root.counting ? 0 : step();
+}
+
 function stageHTML(){
   const A=S.teams.A, B=S.teams.B, L={...S.level, revealed:S.level.revealed && Date.now()-(S.level.at||0)>800};
   const rk = ranking(), live = roundPts(rk), cm = thisMatch();
   const frames = S.players.map((p,i)=>{ const me=rk.find(x=>x.i===i); return `
-    <div class="frame p${i} ${p.team==='A'?'left':'right'} ${p.done?'won':''} ${me.rank===1?'first':''}" style="${teamVars(p.team)}">
+    <div class="frame p${i} ${p.team==='A'?'left':'right'} ${p.done?'won':''} ${me.rank===1?'first':''}" style="${teamVars(p.team)};${signVars(p.team)}">
       <div class="border"></div>
-      <div class="lane">
-        <div class="place">${ord(me.rank)}</div>
-        <div class="track"><i style="height:${p.cur}%"></i><u style="bottom:${p.best}%"></u></div>
-        <b>${p.best}%</b>
-      </div>
-      <div class="plate">${avatar(p)}<b>${esc(p.name)}</b>${p.done?`<span><small>Beaten</small>${mmss(p.bestT)}</span>`:''}</div>
+      ${signHTML(p,me)}
     </div>`}).join('');
   const bars = S.players.map((p,i)=>{ const me=rk.find(x=>x.i===i); return `
     <div class="vb ${p.done?'won':''}" style="${teamVars(p.team)}">
       <b>${p.best}%</b>
-      <div class="track"><i style="height:${p.cur}%"></i><u style="bottom:${p.best}%"></u></div>
+      <div class="track"><i style="height:${p.best}%"></i></div>
       ${avatar(p)}
       <span>+${me.pts}</span>
     </div>`}).join('');
@@ -366,7 +386,7 @@ function showEvent(ev){
   if(ev.kind==='undo'){ fx.parentNode.querySelectorAll('.win,.reveal').forEach(o=>o.remove()); return; }
   if(FULL[ev.kind]){ setTimeout(()=>fx.querySelectorAll('.win,.drop').forEach(o=>o.remove()), 600); return FULL[ev.kind](ev, fx.parentNode.querySelector('.fx2')); }
   const el = document.createElement('div'); let dur = 4200;
-  if(ev.kind==='toast'){          // slides over the player's name plate for a moment
+  if(ev.kind==='toast'){          // slides over the lower corner of the player's window, beside the sign
     const p = S.players[ev.p], [x,y] = FRAMES[ev.p];
     fx.querySelectorAll('.toast.t'+ev.p).forEach(o=>o.remove());
     el.className = `toast t${ev.p} ${p.team==='A'?'left':'right'} ${ev.style||''}`;
@@ -616,7 +636,7 @@ function render(){
 }
 function patchStage(root){
   const oldA = root.querySelector('#sa')?.textContent, oldB = root.querySelector('#sb')?.textContent;
-  const ANIM='.track i,.track u,.tug i';
+  const ANIM='.track i,.sign .full,.tug i';
   const old=[...root.querySelectorAll(ANIM)].map(e=>e.getAttribute('style'));
   const wasBoard=root.querySelector('.board')?.classList.contains('on');
   const oldView=root.querySelector('.rail')?.dataset.view;
@@ -643,6 +663,7 @@ function patchStage(root){
   if(bd && S.board && !wasBoard){ bd.classList.remove('on'); void bd.offsetWidth; requestAnimationFrame(()=>bd.classList.add('on')); }
   if(oldA!==undefined && oldA!==String(shownScore('A'))) root.querySelector('#sa').classList.add('bump');
   if(oldB!==undefined && oldB!==String(shownScore('B'))) root.querySelector('#sb').classList.add('bump');
+  fitNames(root); countUp(root);
   patchWait(root);
   fitOverlay(root);
   playEvents(root);
