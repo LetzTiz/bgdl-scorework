@@ -21,6 +21,7 @@ js/
   starting.js           Starting Soon scene
   casters.js            Casters scene
   players.js            Players scene
+  gd-icon.js            a player's own cube from Geometry Dash (GDBrowser + gdicon.oat.zone), remembered in OBS
   flags.js              country flags (country-flag-icons, MIT licence)
   standings/
     state.js            shared state
@@ -50,7 +51,7 @@ stinger/
   bgdl-stinger.webm     stinger transition for OBS (transparent, GD cube jump)
   stinger.html          its source; open it to watch the animation
 functions/              run on Cloudflare by themselves: find-level.js searches for levels that are not on AREDL,
-                        player-icon.js gets a player's icon from Geometry Dash (GDBrowser + gdicon.oat.zone)
+                        player-icon.js gets a player's icon from Geometry Dash (only if js/gd-icon.js can't do it directly)
 levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
 obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started;
                         youtube-chat.css: look of the YouTube chat in OBS

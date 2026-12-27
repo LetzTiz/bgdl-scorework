@@ -142,10 +142,10 @@ const teamVars = t => `--tc:${tc(t)};--on:${onColor(tc(t))}`;
 
 /* ---------- player pictures ----------
    uploaded in the control panel, otherwise players/<name>.png/.webp/…, otherwise the player's own cube from Geometry Dash
-   (functions/player-icon.js; looked up under the GD name if there is one, else under the player name) */
+   (js/gd-icon.js; looked up under the GD name if there is one, else under the player name) */
 function gdIcon(p){
   const n=String(p.gd||p.name||'').trim(), k='gd/'+n.toLowerCase(); if(!n || /^Player \d$/.test(n) || IN_PREVIEW || location.protocol==='file:') return null;
-  if(LOGOS[k]===undefined){ LOGOS[k]=''; const img=new Image(); img.onload=()=>{ LOGOS[k]=img.src; render(); }; img.onerror=()=>{ LOGOS[k]=null; render(); }; img.src='player-icon?name='+encodeURIComponent(n); }
+  if(LOGOS[k]===undefined){ LOGOS[k]=''; GDIcon.find(n).then(src=>{ LOGOS[k]=src; if(!src) setTimeout(()=>{ delete LOGOS[k]; },9e4); render(); }); }
   return LOGOS[k];
 }
 function pictureFor(p){                             // {src, gd: it is the cube}
@@ -702,7 +702,7 @@ function buildControl(){
             <span class="pick"><select data-player="${i}" title="Player"></select><input placeholder="Player name" hidden></span>
             <button class="ic" data-edit title="GD name, country, hardest, picture">✎</button>
           </div>
-          <div class="line more" hidden><input class="wide" data-pk="gd" data-i="${i}" placeholder="Name in Geometry Dash, if different" title="For the player's icon" autocomplete="off" spellcheck="false"><input data-pk="country" data-i="${i}" placeholder="Country"><input data-pk="hardest" data-i="${i}" placeholder="Hardest"><button class="ic" data-a="avdel" data-i="${i}" title="Remove the picture">✕</button></div>
+          <div class="line more" hidden><input class="wide" data-pk="gd" data-i="${i}" placeholder="Name in Geometry Dash, if different" title="For the player's icon" autocomplete="off" spellcheck="false"><input data-pk="country" data-i="${i}" placeholder="Country"><input data-pk="hardest" data-i="${i}" placeholder="Hardest"><button class="ic" data-a="avdel" data-i="${i}" title="Remove the picture">✕</button><small class="gdsay" data-gdsay="${i}"></small></div>
         </div>`;
   app.innerHTML = `
   <div class="ctl">
@@ -1114,6 +1114,7 @@ function syncControl(){
     const {src:pic,gd}=pictureFor(p), ab=$(`[data-av="${i}"]`), lp=$(`[data-lp="${i}"]`), ok=lp.querySelector('[data-a=complete]');
     fillPicker($(`[data-player="${i}"]`),[['',(S.roster||[]).filter(r=>norm(r.team)===norm(S.teams[p.team].name)).map(r=>r.player)]],p.name);
     ab.style.backgroundImage=pic?`url("${pic}")`:''; ab.classList.toggle('has',!!pic); ab.classList.toggle('gd',!!gd&&!!pic); $(`[data-a=avdel][data-i="${i}"]`).disabled=!p.avatar;
+    const gs=GDIcon.state(p.gd||p.name); $(`[data-gdsay="${i}"]`).textContent = p.avatar||!gs?'' : gs.src?`Icon of ${gs.user} found` : gs.why==='none'?`No “${p.gd||p.name}” in Geometry Dash: enter the name used there` : 'Geometry Dash can\'t be reached for the icon right now';
     lp.style.setProperty('--tc',tc(p.team)); lp.querySelector('.nm').textContent=p.name;
     ok.textContent=p.done?'Undo':'Beaten'; ok.disabled=S.roundOver||(beaten()&&!p.done);
   });

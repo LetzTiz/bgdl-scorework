@@ -27,15 +27,14 @@ function country(text) {
 
 /* ---------- picture: uploaded in the control panel -> players/<name>.png/… -> the player's icon from Geometry Dash -> white cube ---------- */
 function drawPicture(box, p) {
-  const name = String(p.gd || p.name || '').trim(), icon = name && !/^Player \d$/.test(name) && !IN_PREVIEW_SAFE() && location.protocol !== 'file:' ? 'player-icon?name=' + encodeURIComponent(name) : '';
-  const srcs = [p.avatar, ...['png', 'webp', 'gif', 'jpg', 'jpeg'].map(t => `players/${slug(p.name)}.${t}`), icon].filter(Boolean);
-  const next = i => {
-    if (i >= srcs.length) return;                       // the cube stays
+  const name = String(p.gd || p.name || '').trim(), online = !IN_PREVIEW_SAFE() && location.protocol !== 'file:';
+  const srcs = [p.avatar, ...['png', 'webp', 'gif', 'jpg', 'jpeg'].map(t => `players/${slug(p.name)}.${t}`)].filter(Boolean);
+  const load = (src, gd, none) => {
     const img = new Image();
-    img.onload = () => { if (srcs[i] === icon) { img.className = 'gd'; box.classList.add('gd'); box.querySelector('.cube').remove(); } box.appendChild(img); };
-    img.onerror = () => next(i + 1);
-    img.src = srcs[i];
+    img.onload = () => { if (gd) { img.className = 'gd'; box.classList.add('gd'); box.querySelector('.cube').remove(); } box.appendChild(img); };
+    img.onerror = none; img.src = src;
   };
+  const next = i => i < srcs.length ? load(srcs[i], false, () => next(i + 1)) : online && GDIcon.find(name).then(src => src && load(src, true, () => {}));   // no icon: the cube stays
   next(0);
 }
 
