@@ -148,7 +148,7 @@ Browser source (1920×1080): `https://bgdl-standings.pages.dev/players`
 - Pictures: upload them in the control panel (circle next to the name) or put them into `players/`,
   named like the player in lower case with dashes: "Player One" -> `players/player-one.png`
 - Without a picture the card shows the player's cube from Geometry Dash. Everybody puts it together once on `https://bgdl-standings.pages.dev/icon`
-  and gets a short code like `c133-8-12g` (cube, color 1, color 2, g = glow). The code goes into a column "Icon" anywhere in the Roster tab,
+  and gets a short code like `c133-8-12g` (cube, color 1, color 2, g = glow, with a number behind it if the glow has its own color). The code goes into a column "Icon" anywhere in the Roster tab,
   or into the control panel under ✎ ("Choose" opens the same page there). gdicon.oat.zone draws the cubes
 - No code, or the picture can't be loaded: a white cube on the team colour
 
