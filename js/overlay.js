@@ -28,7 +28,7 @@ const DEFAULT = {
     {name:'Player 4', team:'B', cur:0, best:0, bestT:0, done:false, country:'', hardest:''}
   ],
   board: false,
-  side: 'off',            // sidebar that slides in on the right: standings | matchday | race | off
+  side: 'off',            // sidebar that slides in on the right: standings | matchday | prices | off
   sideSecs: 12,           // it leaves again after this many seconds (0 = stays)
   sideUntil: 0,
   started: false,         // the round has started (Start was pressed)
@@ -141,11 +141,22 @@ const onColor = hex => brightness(hex)>.3 ? '#1a0702' : '#fff';
 const teamVars = t => `--tc:${tc(t)};--on:${onColor(tc(t))}`;
 
 /* ---------- player pictures ----------
-   uploaded in the control panel, otherwise players/<name>.png/.webp/… */
+   uploaded in the control panel, otherwise players/<name>.png/.webp/…, otherwise the player's own cube from Geometry Dash
+   (functions/player-icon.js; looked up under the GD name if there is one, else under the player name) */
+function gdIcon(p){
+  const n=String(p.gd||p.name||'').trim(), k='gd/'+n.toLowerCase(); if(!n || /^Player \d$/.test(n) || IN_PREVIEW || location.protocol==='file:') return null;
+  if(LOGOS[k]===undefined){ LOGOS[k]=''; const img=new Image(); img.onload=()=>{ LOGOS[k]=img.src; render(); }; img.onerror=()=>{ LOGOS[k]=null; render(); }; img.src='player-icon?name='+encodeURIComponent(n); }
+  return LOGOS[k];
+}
+function pictureFor(p){                             // {src, gd: it is the cube}
+  if(p.avatar) return {src:p.avatar};
+  const own=pictureOf(p.name,'players'); if(own || own==='') return {src:own};
+  return {src:gdIcon(p)||'', gd:true};
+}
 function avatar(p, cls){
   const ini = esc((p.name||'?').replace(/[^A-Za-z0-9ÄÖÜäöü]/g,' ').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase()||'?');
-  const src = p.avatar || pictureOf(p.name,'players');
-  return src ? `<img class="av ${cls||''}" src="${src}" alt="">` : `<div class="av ini ${cls||''}" style="background:${tc(p.team)};color:${onColor(tc(p.team))}">${ini}</div>`;
+  const {src,gd} = pictureFor(p);
+  return src ? `<img class="av ${gd?'gd':''} ${cls||''}" src="${src}" alt="" ${gd?`style="background-color:color-mix(in srgb, ${tc(p.team)} 45%, #1a0702)"`:''}>` : `<div class="av ini ${cls||''}" style="background:${tc(p.team)};color:${onColor(tc(p.team))}">${ini}</div>`;
 }
 /* ---------- timer ---------- */
 // while 3-2-1-GO runs, the end is a few seconds later, so the clock stays at the full time until GO
@@ -224,8 +235,13 @@ function leagueTable(){
 }
 function teamSide(name){ const n=norm(name); return n===norm(S.teams.A.name)?'A':n===norm(S.teams.B.name)?'B':null; }
 
+// price of a player in orbs from the Roster tab; the captain (slot 1) was not for sale
+function bought(p){
+  const r=(S.roster||[]).find(r=>norm(r.player)===norm(p.name)), d=String(r?.price??'').replace(/\D/g,''); if(!r || (!d && r.slot!=='1')) return {};
+  return {price:+d||0, captain:r.slot==='1' && !+d};
+}
 let lastSide='standings';   // so the sidebar keeps its content while it slides out
-function sideHTML(bars){
+function sideHTML(){
   if(S.side!=='off') lastSide=S.side;
   const v=lastSide;
   let head='', body='';
@@ -249,9 +265,11 @@ function sideHTML(bars){
       return `<div class="gm ${me?'cur':''}">${me?'<small>On stream</small>':live?'<small><i class="live"></i>Live</small>':''}
         <div class="${lost(s1,s2)}"><span>${esc(m.t1)}</span><span>${s1??'–'}</span></div>
         <div class="${lost(s2,s1)}"><span>${esc(m.t2)}</span><span>${s2??'–'}</span></div></div>`; }).join('')+`</div>`;
-  } else {
-    head=`<b>Level race</b>`;
-    body=`<div class="bars">${bars}</div>`;
+  } else {                                          // what the players cost in the auction, the most expensive one on top
+    const list=S.players.map((p,i)=>({p,i,...bought(p)})).filter(x=>x.price!==undefined).sort((a,b)=>b.price-a.price||a.i-b.i);
+    head=`<b>Auction price</b>`;
+    body = !list.length ? `<p class="none">No prices in the sheet yet</p>` : `<div class="prices">`+list.map(x=>`<div class="pr ${x.p.team==='A'?'a':'b'}" style="${tmVars(x.p.team)};${signVars(x.p.team)}">
+      <b style="font-size:${fitSize(x.p.name,44,280)}px">${esc(x.p.name)}</b>${x.price?`<strong>${x.price}<small>orbs</small></strong>`:`<strong class="w">${x.captain?'Captain':'Free'}</strong>`}</div>`).join('')+`</div>`;
   }
   return `<div class="rail ${S.side==='off'?'off':''}" data-view="${S.side}"><h4>${head}</h4><div class="body">${body}</div></div>`;
 }
@@ -286,8 +304,14 @@ const shownScore = t => scoreHeld() ? S.score[t] : total(t);
 const signVars = t => { const c=tc(t), b=brightness(c), dark=b<.16;      // --v fill, --w writing on it, --u writing on the dark part. Nearly black would not show on the dark sign
   return `--v:${b<.03?`color-mix(in srgb, ${c} 65%, #fff)`:c};--w:${dark?'#fff':'#1a0702'};--u:color-mix(in srgb, ${c} ${dark?40:80}%, #fff)`; };
 function signHTML(p, me){
-  const text = `<div class="nm"><b style="font-size:${fitSize(p.name,56,360)}px">${esc(p.name)}</b></div><div class="pc">${p.done?`<b style="font-size:${fitSize(mmss(p.bestT),46,72)}px">${mmss(p.bestT)}</b>`:`<b>${p.best}</b><small>%</small>`}</div>`;
+  const text = `<div class="nm"><b class="${/_/.test(p.name)?'us':''}" style="font-size:${fitSize(p.name,56,360)}px">${esc(p.name)}</b></div><div class="pc">${p.done?`<b style="font-size:${fitSize(mmss(p.bestT),46,72)}px">${mmss(p.bestT)}</b>`:`<b>${p.best}</b><small>%</small>`}</div>`;
   return `<div class="sign"><div class="place">${String(ord(me.rank)).replace(/(\d)(\w+)/,'$1<small>$2</small>')}</div><div class="lay">${text}</div><div class="lay full" style="--n:${p.done?1:p.best/100}">${text}</div></div>`;
+}
+/* Points if the round ended now: both teams push the slanted edge with running arrows, the team that is ahead pushes harder.
+   The delay keeps the arrows running where they were when the picture is redrawn. */
+function tugHTML(live){
+  const half = (t,c) => `<div class="half ${c}" style="${signVars(t)}"><i style="animation-delay:-${Date.now()%1600}ms"></i></div>`, tab = (t,c) => `<b class="${c}" style="${signVars(t)}">${live[t]}</b>`;
+  return `<div class="tug ${live.A>live.B?'la':live.B>live.A?'lb':''}" style="--x:${clamp(50+(live.A-live.B)*4,14,86)}%">${half('B','b')}${half('A','a')}<u></u>${tab('A','ta')}${tab('B','tb')}</div>`;
 }
 // wide names: smaller, until they fit between the place and the number
 function fitNames(root){ root.querySelectorAll('.nm b').forEach(e=>{ const h=e.offsetHeight; if(h>344) e.style.fontSize=Math.floor(parseFloat(e.style.fontSize)*344/h)+'px'; }); }
@@ -314,30 +338,23 @@ function stageHTML(){
       <div class="border"></div>
       ${signHTML(p,me)}
     </div>`}).join('');
-  const bars = S.players.map((p,i)=>{ const me=rk.find(x=>x.i===i); return `
-    <div class="vb ${p.done?'won':''}" style="${teamVars(p.team)}">
-      <b>${p.best}%</b>
-      <div class="track"><i style="height:${p.best}%"></i></div>
-      ${avatar(p)}
-      <span>+${me.pts}</span>
-    </div>`}).join('');
   const aredl=String(L.aredl).trim().replace('#','');
   const score=(t,id)=>`<span id="${id}">${shownScore(t)}</span>`;
   return `
   <div class="stage pic" style="--a:${A.color};--b:${B.color}">
     ${frames}
-    ${sideHTML(bars)}
+    ${sideHTML()}
   </div>
   <div class="stage hud" style="--a:${A.color};--b:${B.color}">
     <div class="top">
-      <div class="cap l"><b>${esc(S.division||S.league)}</b>${cm&&cm.day?`<small>Matchday ${esc(cm.day)}</small>`:''}</div>
+      <div class="cap l"><b style="font-size:${fitSize(S.division||S.league,33,190)}px">${esc(S.division||S.league)}</b>${cm&&cm.day?`<small>Matchday ${esc(cm.day)}</small>`:''}</div>
       <div class="bug">
         <div class="tm a" style="${tmVars('A')}">${bigLogo('A')}<b style="font-size:${fitSize(A.name,56,320)}px">${esc(A.name)}</b>${logoImg(teamLogo('A'))}</div>
         <div class="mid">${score('A','sa')}<div class="${clockClass()}">${digits(clockText())}</div>${score('B','sb')}</div>
         <div class="tm b" style="${tmVars('B')}">${bigLogo('B')}${logoImg(teamLogo('B'))}<b style="font-size:${fitSize(B.name,56,320)}px">${esc(B.name)}</b></div>
-        <div class="tug"><i style="width:${clamp(50+(live.A-live.B)*4,20,80)}%;background:${A.color};color:${onColor(A.color)}"><small>Round ${S.round}</small><b>${live.A}</b></i><b style="color:${onColor(B.color)}">${live.B}</b></div>
+        ${tugHTML(live)}
       </div>
-      <div class="cap r"><b style="font-size:${fitSize(L.revealed&&L.name?L.name:'',33,180)}px">${L.revealed&&L.name?esc(L.name):'Level ???'}</b><small>Round ${S.round}/${S.rounds}${L.revealed&&L.name&&aredl?` · AREDL #${esc(aredl)}`:''}</small></div>
+      <div class="cap r"><b style="font-size:${fitSize(L.revealed&&L.name?L.name:'',33,180)}px">${L.revealed&&L.name?esc(L.name):'Level ???'}</b>${L.revealed&&L.name&&aredl?`<small class="turns" style="--d:-${Date.now()%16000}ms"><span>Round ${S.round}/${S.rounds}</span><span>AREDL #${esc(aredl)}</span></small>`:`<small>Round ${S.round}/${S.rounds}</small>`}</div>
     </div>
     ${boardHTML(rk, live)}
   </div>`;
@@ -407,13 +424,13 @@ function showEvent(ev){
     if(ev.kind==='win') fx.querySelectorAll('.toast').forEach(o=>o.remove());
     if(ev.kind==='win'){          // level beaten: winner's window in gold, card in the team mate's window, opponents dark
       const p = S.players[ev.p], at = i => `left:${FRAMES[i][0]}px;top:${FRAMES[i][1]}px`;
-      const mate = ev.p^1, others = [0,1,2,3].filter(i=>i!==ev.p&&i!==mate), pic = p.avatar || pictureOf(p.name,'players');
+      const mate = ev.p^1, others = [0,1,2,3].filter(i=>i!==ev.p&&i!==mate), pic = pictureFor(p);
       const time = ev.sec>=60 ? [mmss(ev.sec),'min'] : [Math.max(1,Math.round(ev.sec)),'sec'];
       el.className = 'win'; el.style.cssText = teamVars(p.team);
       el.innerHTML = others.map(i=>`<div class="dim" style="${at(i)}"></div>`).join('')+
         `<div class="gold" style="${at(ev.p)}"><i></i></div>
         <div class="wcard ${mate>ev.p?'below':'above'}" style="${at(mate)}"><div>
-          <div class="face">${pic?`<img src="${pic}" alt="">`:'<div class="cube"><i></i></div>'}</div>
+          <div class="face">${pic.src?`<img class="${pic.gd?'gd':''}" src="${pic.src}" alt="">`:'<div class="cube"><i></i></div>'}</div>
           <div class="say"><b style="font-size:${fitSize(p.name,92,440)}px">${esc(p.name)}</b><span>Level beaten${ev.sec?' in':''}</span>${ev.sec?`<strong>${time[0]}<small>${time[1]}</small></strong>`:''}</div>
         </div></div>`;
       dur = 8000;
@@ -636,7 +653,7 @@ function render(){
 }
 function patchStage(root){
   const oldA = root.querySelector('#sa')?.textContent, oldB = root.querySelector('#sb')?.textContent;
-  const ANIM='.track i,.sign .full,.tug i';
+  const ANIM='.sign .full,.tug';
   const old=[...root.querySelectorAll(ANIM)].map(e=>e.getAttribute('style'));
   const wasBoard=root.querySelector('.board')?.classList.contains('on');
   const oldView=root.querySelector('.rail')?.dataset.view;
@@ -683,9 +700,9 @@ function buildControl(){
           <div class="line">
             <label class="avbtn" data-av="${i}" title="Upload a picture"><input class="logoin" type="file" accept="image/*" data-avin="${i}"></label>
             <span class="pick"><select data-player="${i}" title="Player"></select><input placeholder="Player name" hidden></span>
-            <button class="ic" data-edit title="Country, hardest, picture">✎</button>
+            <button class="ic" data-edit title="GD name, country, hardest, picture">✎</button>
           </div>
-          <div class="line more" hidden><input data-pk="country" data-i="${i}" placeholder="Country"><input data-pk="hardest" data-i="${i}" placeholder="Hardest"><button class="ic" data-a="avdel" data-i="${i}" title="Remove the picture">✕</button></div>
+          <div class="line more" hidden><input class="wide" data-pk="gd" data-i="${i}" placeholder="Name in Geometry Dash, if different" title="For the player's icon" autocomplete="off" spellcheck="false"><input data-pk="country" data-i="${i}" placeholder="Country"><input data-pk="hardest" data-i="${i}" placeholder="Hardest"><button class="ic" data-a="avdel" data-i="${i}" title="Remove the picture">✕</button></div>
         </div>`;
   app.innerHTML = `
   <div class="ctl">
@@ -708,7 +725,7 @@ function buildControl(){
       <div class="group line"><button id="bReveal" class="grow" data-a="reveal"></button>
         <button class="pri grow" data-a="endRound" id="bEnd">End round</button><button class="pri grow" data-a="nextRound" id="bNext">Next round</button><button class="pri grow" data-a="resetMatch" data-ask id="bNew">New match</button></div>
 
-      <div class="line four"><button data-a="sv" data-v="standings" id="sv-standings" title="Key T">Standings</button><button data-a="sv" data-v="matchday" id="sv-matchday" title="Key M">Match day</button><button data-a="sv" data-v="race" id="sv-race" title="Key R">Race</button><button id="bBoard" data-a="board" title="Key S">Stats</button></div>
+      <div class="line four"><button data-a="sv" data-v="standings" id="sv-standings" title="Key T">Standings</button><button data-a="sv" data-v="matchday" id="sv-matchday" title="Key M">Match day</button><button data-a="sv" data-v="prices" id="sv-prices" title="Key O">Orbs</button><button id="bBoard" data-a="board" title="Key S">Stats</button></div>
 
       <div class="line" id="musicLive"></div>
 
@@ -814,7 +831,7 @@ function buildControl(){
     if(e.target.matches('input,select')) return;
     if(e.key==='s'||e.key==='S') act.board();
     if(e.key==='p'||e.key==='P') act.timer();
-    const sv={r:'race',t:'standings',m:'matchday',h:'off'}[e.key.toLowerCase()]; if(sv) act.side(sv);
+    const sv={o:'prices',t:'standings',m:'matchday',h:'off'}[e.key.toLowerCase()]; if(sv) act.side(sv);
     if('1234'.includes(e.key)){ e.preventDefault(); pane('live'); app.querySelector('#pc'+(+e.key-1)).focus(); }
   });
 
@@ -828,7 +845,8 @@ function buildControl(){
     img.src=URL.createObjectURL(f);
   }));
   app.querySelectorAll('[data-pk]').forEach(el=>{
-    el.addEventListener('input',()=>{ const p=S.players[+el.dataset.i]; const k=el.dataset.pk;
+    el.addEventListener(el.dataset.pk==='gd'?'change':'input',()=>{ const p=S.players[+el.dataset.i]; const k=el.dataset.pk;
+      if(k==='gd'){ p.gd=el.value.trim(); remember('gd',p.name,p.gd); fromRoster(p); return save(); }
       p[k] = k==='best' ? clamp(+el.value||0,0,100) : el.value;
       if(k==='best'){ p.bestT=elapsed(); p.bestAt=Date.now(); }
       save(); });
@@ -971,20 +989,20 @@ async function findLevel(byName){
   save();
 }
 
-/* Roster tab -> [{team, slot, player, country, hardest}] */
+/* Roster tab -> [{team, slot, player, country, hardest, price, gd}]. "GD name" is an optional column: the name in Geometry Dash, if it is another one */
 function rosterRows(rows){
   // Google's export blanks the labels of number columns ("Slot"), so look for the text columns and use the fixed order for the rest
   const H=headerOf(rows,['team','player']); if(!H) return [];
-  const c={team:idx(H.h,'team'),slot:idx(H.h,'slot'),player:idx(H.h,'player'),country:idx(H.h,'country'),hardest:idx(H.h,'hardest')};
-  const off={team:-2,slot:-1,country:1,hardest:2}; for(const k in off) if(c[k]<0 && c.player+off[k]>=0) c[k]=c.player+off[k];
+  const c={team:idx(H.h,'team'),slot:idx(H.h,'slot'),player:idx(H.h,'player'),country:idx(H.h,'country'),hardest:idx(H.h,'hardest'),price:idx(H.h,'price'),gd:idx(H.h,'gd name','geometry dash name')};
+  const off={team:-2,slot:-1,country:1,hardest:2,price:3}; for(const k in off) if(c[k]<0 && c.player+off[k]>=0) c[k]=c.player+off[k];
   return rows.slice(H.i+1).map(r=>{ const o={}; for(const k in c) o[k]=c[k]>=0?String(r[c[k]]??'').trim():''; return o; }).filter(x=>x.team&&x.player);
 }
-/* Country and hardest of a player from the sheet. Values typed in by hand are left alone. */
+/* Country, hardest and GD name of a player from the sheet. Values typed in by hand are left alone. */
 function fromRoster(p){
   const is=r=>norm(r.player)===norm(p.name), list=S.roster||[];
   const r=list.find(r=>is(r) && norm(r.team)===norm(S.teams[p.team].name)) || list.find(is) || {}, old=p.sheet||{};
-  for(const k of ['country','hardest']) if(!p[k] || p[k]===old[k]) p[k]=r[k]||'';
-  p.sheet={country:r.country||'',hardest:r.hardest||''};
+  for(const k of ['country','hardest','gd']) if(!p[k] || p[k]===old[k]) p[k]=r[k]||'';
+  p.sheet={country:r.country||'',hardest:r.hardest||'',gd:r.gd||''};
 }
 
 /* The control panel loads the sheet (every division and the Roster tab) and shares what the match needs with the overlay.
@@ -1016,7 +1034,7 @@ function applySheet(){
   S.roster=sheetData.roster.filter(r=>[a,b].includes(norm(r.team)));
   S.players.forEach(p=>{                             // "Player 1" … are placeholders: take the first free player of the team
     if(/^Player \d$/.test(p.name)){ const free=S.roster.find(r=>norm(r.team)===norm(S.teams[p.team].name) && !S.players.some(q=>norm(q.name)===norm(r.player)));
-      if(free){ p.name=free.player; p.avatar=recall('pic',p.name)||''; } }
+      if(free){ p.name=free.player; p.avatar=recall('pic',p.name)||''; p.gd=recall('gd',p.name)||''; } }
     fromRoster(p); });
 }
 
@@ -1026,7 +1044,7 @@ const memKey=(kind,name)=>`gdleague-${kind}-${slug(name)}`;
 function remember(kind,name,v){ try{ v ? localStorage.setItem(memKey(kind,name),JSON.stringify(v)) : localStorage.removeItem(memKey(kind,name)); }catch(e){} }
 function recall(kind,name){ try{ return JSON.parse(localStorage.getItem(memKey(kind,name))); }catch(e){ return null; } }
 function tagOf(name){ const w=name.replace(/['’`´]/g,'').split(/\s+/).filter(Boolean); return (w.length>1 ? w.map(x=>x[0]).join('').slice(0,3) : (w[0]||'').slice(0,4)).toUpperCase(); }
-function clearPlayer(p){ Object.assign(p,{name:`Player ${S.players.indexOf(p)+1}`,avatar:'',country:'',hardest:'',sheet:null}); }
+function clearPlayer(p){ Object.assign(p,{name:`Player ${S.players.indexOf(p)+1}`,avatar:'',gd:'',country:'',hardest:'',sheet:null}); }
 
 function setTeam(t, name){
   const T=S.teams[t], o=S.teams[t==='A'?'B':'A']; if(norm(name)===norm(T.name)) return;
@@ -1038,8 +1056,8 @@ function setTeam(t, name){
 }
 function setPlayer(i, name){
   const p=S.players[i], q=S.players.find(x=>x!==p && norm(x.name)===norm(name)); if(norm(name)===norm(p.name)) return;
-  if(q) for(const k of ['name','avatar','country','hardest','sheet']) [p[k],q[k]]=[q[k],p[k]];      // already in another window: swap the two
-  else { clearPlayer(p); p.name=name; p.avatar=recall('pic',name)||''; fromRoster(p); }
+  if(q) for(const k of ['name','avatar','gd','country','hardest','sheet']) [p[k],q[k]]=[q[k],p[k]];      // already in another window: swap the two
+  else { clearPlayer(p); p.name=name; p.avatar=recall('pic',name)||''; p.gd=recall('gd',name)||''; fromRoster(p); }
   save();
 }
 
@@ -1093,9 +1111,9 @@ function syncControl(){
     fillPicker($(`[data-team="${t}"]`),groups,T.name,S.teams[t==='A'?'B':'A'].name);
   });
   S.players.forEach((p,i)=>{
-    const pic=p.avatar||pictureOf(p.name,'players'), ab=$(`[data-av="${i}"]`), lp=$(`[data-lp="${i}"]`), ok=lp.querySelector('[data-a=complete]');
+    const {src:pic,gd}=pictureFor(p), ab=$(`[data-av="${i}"]`), lp=$(`[data-lp="${i}"]`), ok=lp.querySelector('[data-a=complete]');
     fillPicker($(`[data-player="${i}"]`),[['',(S.roster||[]).filter(r=>norm(r.team)===norm(S.teams[p.team].name)).map(r=>r.player)]],p.name);
-    ab.style.backgroundImage=pic?`url("${pic}")`:''; ab.classList.toggle('has',!!pic); $(`[data-a=avdel][data-i="${i}"]`).disabled=!p.avatar;
+    ab.style.backgroundImage=pic?`url("${pic}")`:''; ab.classList.toggle('has',!!pic); ab.classList.toggle('gd',!!gd&&!!pic); $(`[data-a=avdel][data-i="${i}"]`).disabled=!p.avatar;
     lp.style.setProperty('--tc',tc(p.team)); lp.querySelector('.nm').textContent=p.name;
     ok.textContent=p.done?'Undo':'Beaten'; ok.disabled=S.roundOver||(beaten()&&!p.done);
   });
@@ -1108,7 +1126,7 @@ function syncControl(){
   const li=$('#lvInfo'); li.textContent = levelInfo.short || [L.creator&&`by ${L.creator}`,L.diff,L.aredl&&`#${String(L.aredl).replace('#','')}`,L.name&&!L.img&&'no picture'].filter(Boolean).join(' · '); li.title=levelInfo.long||'';
   const tw=twins.filter(l=>norm(l.name)===norm(L.name) && l.id!==String(L.id)).slice(0,4).map(l=>`<button data-a="twin" data-id="${esc(l.id)}">${esc([l.creator&&`by ${l.creator}`,l.place?`#${l.place}`:l.diff].filter(Boolean).join(' · '))}</button>`).join('');
   const tb2=$('#lvTwins'); if(tb2.innerHTML!==tw) tb2.innerHTML=tw;
-  $('#bBoard').classList.toggle('on',S.board); ['race','standings','matchday'].forEach(v=>$('#sv-'+v).classList.toggle('on',S.side===v));
+  $('#bBoard').classList.toggle('on',S.board); ['prices','standings','matchday'].forEach(v=>$('#sv-'+v).classList.toggle('on',S.side===v));
   $('#liveT').checked=S.liveInTable; $('#countIn').checked=S.countIn; $('#waitScreen').checked=S.waitScreen;
   // only says something when something is wrong
   const st=S.sheetStatus||'', ss=$('#sheetStatus');
