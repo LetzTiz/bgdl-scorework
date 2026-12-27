@@ -42,8 +42,12 @@
 
 /* scoreboard: hangs over the upper windows */
 .bug { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: grid; grid-template-columns: 506px auto 506px; height: 128px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)) }
-.tm { display: flex; align-items: center; gap: 20px; background: var(--ink); min-width: 0 }
-.tm b { text-transform: uppercase; white-space: nowrap }
+.tm { position: relative; isolation: isolate; display: flex; align-items: center; gap: 20px; background: linear-gradient(var(--to), color-mix(in srgb, var(--c) var(--k), var(--ink)), color-mix(in srgb, var(--c) 24%, var(--ink)) 58%, var(--ink) 92%); min-width: 0 }
+.tm.a { --to: 90deg } .tm.b { --to: 270deg }
+.tm .big { position: absolute; z-index: -1; top: 0; bottom: 0; width: 350px; overflow: hidden; opacity: .3; mix-blend-mode: luminosity; -webkit-mask: linear-gradient(var(--to), #000 40%, transparent); mask: linear-gradient(var(--to), #000 40%, transparent) }
+.tm.a .big { left: 0 } .tm.b .big { right: 0 }
+.tm .big .logo { position: absolute; width: 350px; height: 350px; top: -111px; left: 0 }
+.tm b { text-transform: uppercase; white-space: nowrap; text-shadow: 0 3px 0 rgba(0,0,0,.45) }
 .tm .logo { width: 104px; height: 104px; object-fit: contain; flex: none }
 .tm.a { justify-content: flex-end; padding: 0 22px 8px 40px; clip-path: polygon(0 0, 100% 0, 100% 100%, 42px 100%) }
 .tm.b { padding: 0 40px 8px 22px; clip-path: polygon(0 0, 100% 0, calc(100% - 42px) 100%, 0 100%) }
