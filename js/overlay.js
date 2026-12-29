@@ -777,7 +777,7 @@ function buildControl(){
         <label class="opt"><span>Count this match live in the standings</span><input type="checkbox" id="liveT"></label>
         <div class="opt"><span>Google Sheet</span><input data-k="sheetUrl" style="flex:1"><button data-a="sheet">Reload</button></div>
       </details>
-      <div class="scenes">${SCENES.map(([k,n])=>`<span class="pill" data-scene="${k}">${n}</span>`).join('')}<button data-a="reloadScenes" title="Reload all scenes, for example after an update">Reload</button></div>
+      <div class="scenes">${SCENES.map(([k,n])=>`<span class="pill" data-scene="${k}">${n}</span>`).join('')}<button data-a="reloadScenes" title="Reload the panel and all scenes, for example after an update">Reload</button></div>
     </section>
   </div>`;
   S.players.forEach((p,i)=>{ p.team=i<2?'A':'B'; });      // windows 1 and 2 belong to the left team, 3 and 4 to the right one
@@ -785,6 +785,7 @@ function buildControl(){
   // tabs; on a wide window both are visible next to each other
   const ctl=app.querySelector('.ctl'), pane=v=>{ ctl.dataset.pane=v; try{ localStorage.setItem('gdleague-pane',v); }catch(e){} };
   let last='setup'; try{ last=localStorage.getItem('gdleague-pane')||last; }catch(e){}
+  window.checkVersion=watchVersion();
   pane(last); app.querySelectorAll('[data-pane]').forEach(b=>b.tagName==='BUTTON'&&b.addEventListener('click',()=>pane(b.dataset.pane)));
   app.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>{ const m=b.parentElement.nextElementSibling; m.hidden=!m.hidden; b.classList.toggle('on',!m.hidden); }));
 
@@ -1104,7 +1105,17 @@ function teamGroups(){
    Every scene leaves a sign of life in the browser storage (js/scene.js, for the match scene at the end of this file).
    The storage only reaches pages in the same browser and from the same address. */
 const alive = k => { try{ return Date.now()-(+localStorage.getItem('gdleague-on-'+k)||0) < 70000; }catch(e){ return false; } };   // browsers slow hidden tabs down to one sign a minute
-function reloadScenes(){ try{ localStorage.setItem('gdleague-reload',String(Date.now())); }catch(e){} }
+// "Reload": all scenes and the panel itself. Everything that was entered stays, it is in the browser storage.
+function reloadScenes(){ try{ localStorage.setItem('gdleague-reload',String(Date.now())); }catch(e){} setTimeout(()=>location.reload(),400); }
+/* Is there a newer version on the server than the one that is open here? Then the button says so. It never reloads by itself in the middle of a stream. */
+function watchVersion(){
+  if(IN_PREVIEW || !/^http/.test(location.protocol)) return;
+  const files=[...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(x=>x.src||x.href).filter(u=>u.startsWith(location.origin));
+  const look=()=>Promise.all(files.map(u=>fetch(u,{method:'HEAD',cache:'no-store'}).then(r=>r.ok&&(r.headers.get('etag')||r.headers.get('last-modified'))||Promise.reject()))).then(a=>a.join());
+  let mine=''; const check=()=>look().then(v=>{ mine=mine||v; const b=document.querySelector('[data-a=reloadScenes]'); if(v!==mine && b){ b.classList.add('new'); b.textContent='Update available: Reload'; } }).catch(()=>{});   // offline: try again later
+  check(); setInterval(check,3*60e3);
+  return check;
+}
 function showScenes(){
   document.querySelectorAll('[data-scene]').forEach(x=>{ const on=alive(x.dataset.scene); x.classList.toggle('on',on);
     x.title = on ? 'Connected' : `Not connected. Refresh this scene in OBS. It has to use the address ${location.host}.`; });
