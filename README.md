@@ -84,11 +84,11 @@ address for all of them (not the panel from a preview and the scenes from the li
 
 The control panel has two tabs (next to each other if the window is wide enough):
 - **Live**: score and timer, best % per player, Beaten, Reveal level, End round / Next round, and what is shown on stream (Standings, Match day,
-  Orbs, Stats; a second click hides it). More: correct the score, own message, restart round, new match.
+  Orbs, Stats, Level, Teams, Hardest, Top 8; a second click hides it). More: correct the score, own message, restart round, new match.
 - **Setup**: start time, teams, players, level. ✎ opens the fields that are normally filled in by themselves. More: rounds, minutes, tags, sheet.
 
 "Died at" + Enter raises the best % when it is higher and shows the pop-up. To correct a best %, click on the number.
-Hold the mouse over a button to see its key: P timer, 1–4 player, S stats, T / M / O sidebar, H hide.
+Hold the mouse over a button to see its key: P timer, 1–4 player, S stats, T / M / O / L / V / D / B sidebar, H hide.
 
 The control panel also fills the other scenes: team names, colours and logos are the same everywhere.
 Teams and players are chosen from lists that come from the sheet (Schedule and Roster tabs). A new team brings its players, logo,
@@ -140,6 +140,15 @@ the points both teams would get if the round ended now. The last minute is annou
 The sidebar (standings, match day, or what the players cost in the auction, from "Price (orbs)" in the Roster tab) slides in and leaves again after 12 seconds; the time can be changed in the control panel.
 Keep the control panel open during the match: it reads the sheet and notices when the time is up.
 `overlay?bg=0#overlay` leaves the orange background away.
+
+More views, all of them fill themselves:
+- **Level**: place on AREDL, GDDL tier, enjoyment, creator and style of the level (AREDL; only after "Reveal level")
+- **Teams**: both teams side by side: place, points, results so far, last matches, hardest level, average hardest, before the first matchday also orbs spent
+- **Hardest**: hardest level of each of the four players with its place on AREDL
+- **Top 8**: the hardest levels players of this division have beaten
+
+The places come from the column "Hardest" of the Roster tab and AREDL. Additions like "(video)" or "by ..." are ignored; if it isn't clear which level is
+meant, no place is shown. The level name alone is the safest entry.
 
 ### Replays
 
