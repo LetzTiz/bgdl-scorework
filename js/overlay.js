@@ -28,7 +28,7 @@ const DEFAULT = {
     {name:'Player 4', team:'B', cur:0, best:0, bestT:0, done:false, country:'', hardest:''}
   ],
   board: false,
-  side: 'off',            // sidebar that slides in on the right: standings | matchday | prices | off
+  side: 'off',            // sidebar that slides in on the right: standings | matchday | prices | level | versus | hardest | top | off
   sideSecs: 12,           // it leaves again after this many seconds (0 = stays)
   sideUntil: 0,
   started: false,         // the round has started (Start was pressed)
@@ -37,6 +37,7 @@ const DEFAULT = {
   countIn: true,          // 3-2-1-GO when a round starts
   normalLogos: {},        // teams that use the normal logo instead of the one cut out for the stream {slug: 1}
   roster: [],             // players of both teams from the Roster tab
+  facts: {},              // places of the players' hardest levels on AREDL, for the sidebar (findFacts)
   sheetUrl: (typeof CONFIG !== 'undefined' && CONFIG.sheetUrl) || '',
   matches: null, division: '', sheetStatus: '', liveInTable: true,
   events: []
@@ -242,6 +243,35 @@ function bought(p){
   const r=(S.roster||[]).find(r=>norm(r.player)===norm(p.name)), d=String(r?.price??'').replace(/\D/g,''); if(!r || (!d && r.slot!=='1')) return {};
   return {price:+d||0, captain:r.slot==='1' && !+d};
 }
+/* ---------- more views of the sidebar ---------- */
+// wins, draws and losses of a team, oldest first
+const record = name => (S.matches||[]).filter(m=>m.done && (norm(m.t1)===norm(name)||norm(m.t2)===norm(name))).map(m=>{ const me=norm(m.t1)===norm(name)?m.s1-m.s2:m.s2-m.s1; return me>0?'W':me<0?'L':'D'; });
+function levelFacts(){                               // the level of the round: AREDL and the Geometry Dash Demon Ladder
+  const L=S.level, big=(label,v,unit)=>`<div class="ft"><small>${label}</small><b>${v}${unit?`<i>${unit}</i>`:''}</b></div>`;
+  if(!L.revealed || !L.name) return '';
+  return [L.aredl&&big('AREDL','#'+esc(L.aredl)), L.tier&&big('GDDL tier',(+L.tier).toFixed(1).replace(/\.0$/,'')), L.fun&&big('Enjoyment',Math.round(L.fun),'/100'),
+    L.creator&&`<div class="ft"><small>Creator</small><b style="font-size:${fitSize(L.creator,64,270)}px">${esc(L.creator)}</b></div>`,
+    L.tags&&L.tags.length&&`<div class="ft tags">${L.tags.slice(0,6).map(t=>`<span>${esc(t)}</span>`).join('')}</div>`].filter(Boolean).join('');
+}
+function versus(){                                   // both teams side by side, the better value in full colour
+  const tb=leagueTable().cur, f=S.facts.teams||{}, T=['A','B'].map(t=>{ const n=S.teams[t].name, row=tb.find(r=>norm(r.name)===norm(n)), rec=record(n), c=k=>rec.filter(x=>x===k).length;
+    return {t, row:row&&row.p?row:null, rec, wdl:[c('W'),c('D'),c('L')], ...f[t]}; });
+  const both=k=>T.every(x=>x[k]), line=(label,a,b,better)=>`<div class="vs"><small>${label}</small>${T.map((x,i)=>`<b class="${better===i||better===2?'up':''}" style="${tmVars(x.t)};${signVars(x.t)}">${i?b:a}</b>`).join('')}</div>`;
+  const less=(a,b)=>a===b?2:a<b?0:1, more=(a,b)=>a===b?2:a>b?0:1, form=r=>`<span class="form">${r.slice(-5).map(x=>`<i class="${x}">${x}</i>`).join('')}</span>`, [a,b]=T;
+  const rows=[ both('row')&&line('Place',a.row.rank,b.row.rank,less(a.row.rank,b.row.rank)), both('row')&&line('Points',a.row.pts,b.row.pts,more(a.row.pts,b.row.pts)),
+    T.some(x=>x.rec.length)&&line('Won – drawn – lost',a.wdl.join('–'),b.wdl.join('–'),more(a.wdl[0],b.wdl[0])), T.some(x=>x.rec.length>1)&&line('Last matches',form(a.rec),form(b.rec),2),
+    both('best')&&line('Hardest level','#'+a.best.rank,'#'+b.best.rank,less(a.best.rank,b.best.rank)), both('avg')&&line('Average hardest','#'+a.avg,'#'+b.avg,less(a.avg,b.avg)),
+    T.some(x=>x.spent)&&line('Orbs spent',a.spent||0,b.spent||0,2) ].filter(Boolean).slice(0,6);
+  return rows.length?`<div class="heads2">${T.map(x=>`<span>${logoImg(teamLogo(x.t))}</span>`).join('')}</div>`+rows.join(''):'';
+}
+function hardestList(){                              // the hardest level of each player in this match, the hardest on top
+  const f=S.facts.players||{}; return S.players.map((p,i)=>({p,i,...(f[norm(p.name)]||{lv:p.hardest})})).filter(x=>x.lv).sort((a,b)=>(a.rank||1e9)-(b.rank||1e9)||a.i-b.i)
+    .map(x=>`<div class="pr" style="${tmVars(x.p.team)};${signVars(x.p.team)}"><b style="font-size:${fitSize(x.p.name,34,270)}px">${esc(x.p.name)}</b><em style="font-size:${fitSize(x.lv,54,285)}px">${esc(x.lv)}</em>${x.rank?`<strong>#${x.rank}</strong>`:''}</div>`).join('');
+}
+function topList(){                                  // the hardest levels that players of the league have beaten
+  return (S.facts.top||[]).map(x=>{ const sd=teamSide(x.team); return `<div class="tp ${sd?'hot':''}" style="${sd?teamVars(sd):''}"><strong>#${x.rank}</strong><span><b style="font-size:${fitSize(x.lv,32,190)}px">${esc(x.lv)}</b><small style="font-size:${fitSize(x.player,24,190)}px">${esc(x.player)}</small></span></div>`; }).join('');
+}
+const VIEWS = { level:['This level','ftl',levelFacts,'Reveal the level first'], versus:['Head to head','vsl',versus,'No sheet data yet'], hardest:['Hardest level','prices hl',hardestList,'No sheet data yet'], top:['Top demons','tpl',topList,'No sheet data yet'] };
 let lastSide='standings';   // so the sidebar keeps its content while it slides out
 function sideHTML(){
   if(S.side!=='off') lastSide=S.side;
@@ -267,6 +297,8 @@ function sideHTML(){
       return `<div class="gm ${me?'cur':''}">${me?'<small>On stream</small>':live?'<small><i class="live"></i>Live</small>':''}
         <div class="${lost(s1,s2)}"><span>${esc(m.t1)}</span><span>${s1??'–'}</span></div>
         <div class="${lost(s2,s1)}"><span>${esc(m.t2)}</span><span>${s2??'–'}</span></div></div>`; }).join('')+`</div>`;
+  } else if(VIEWS[v]){
+    const [title,cls,html,none]=VIEWS[v], h=html(); head=`<b>${title}</b>${v==='top'&&S.division?`<small>${esc(S.division)}</small>`:''}`; body=h?`<div class="${cls}">${h}</div>`:`<p class="none">${none}</p>`;
   } else {                                          // what the players cost in the auction, the most expensive one on top
     const list=S.players.map((p,i)=>({p,i,...bought(p)})).filter(x=>x.price!==undefined).sort((a,b)=>b.price-a.price||a.i-b.i);
     head=`<b>Auction price</b>`;
@@ -349,7 +381,8 @@ function stageHTML(){
   </div>
   <div class="stage hud" style="--a:${A.color};--b:${B.color}">
     <div class="top">
-      <div class="cap l"><b style="font-size:${fitSize(S.division||S.league,33,190)}px">${esc(S.division||S.league)}</b>${cm&&cm.day?`<small>Matchday ${esc(cm.day)}</small>`:''}</div>
+      <div class="cap l">${(()=>{ const d=S.division&&norm(S.division)!==norm(S.league)?S.division:'', day=cm&&cm.day?`Matchday ${esc(cm.day)}`:'';      // league, below it the division and the matchday by turns
+        return `<b style="font-size:${fitSize(S.league,33,190)}px">${esc(S.league)}</b>${d&&day?`<small class="turns" style="--d:-${Date.now()%16000}ms"><span>${esc(d)}</span><span>${day}</span></small>`:d||day?`<small>${esc(d)||day}</small>`:''}`; })()}</div>
       <div class="bug">
         <div class="tm a" style="${tmVars('A')}">${bigLogo('A')}<b style="font-size:${fitSize(A.name,56,320)}px">${esc(A.name)}</b>${logoImg(teamLogo('A'))}</div>
         <div class="mid">${score('A','sa')}<div class="${clockClass()}">${digits(clockText())}</div>${score('B','sb')}</div>
@@ -728,6 +761,7 @@ function buildControl(){
         <button class="pri grow" data-a="endRound" id="bEnd">End round</button><button class="pri grow" data-a="nextRound" id="bNext">Next round</button><button class="pri grow" data-a="resetMatch" data-ask id="bNew">New match</button></div>
 
       <div class="line four"><button data-a="sv" data-v="standings" id="sv-standings" title="Key T">Standings</button><button data-a="sv" data-v="matchday" id="sv-matchday" title="Key M">Match day</button><button data-a="sv" data-v="prices" id="sv-prices" title="Key O">Orbs</button><button id="bBoard" data-a="board" title="Key S">Stats</button></div>
+      <div class="line four"><button data-a="sv" data-v="level" id="sv-level" title="Key L: place, tier, enjoyment and style of the level">Level</button><button data-a="sv" data-v="versus" id="sv-versus" title="Key V: both teams side by side">Teams</button><button data-a="sv" data-v="hardest" id="sv-hardest" title="Key D: hardest level of each player">Hardest</button><button data-a="sv" data-v="top" id="sv-top" title="Key B: hardest levels in the league">Top 8</button></div>
 
       <div class="line" id="musicLive"></div>
 
@@ -786,6 +820,7 @@ function buildControl(){
   const ctl=app.querySelector('.ctl'), pane=v=>{ ctl.dataset.pane=v; try{ localStorage.setItem('gdleague-pane',v); }catch(e){} };
   let last='setup'; try{ last=localStorage.getItem('gdleague-pane')||last; }catch(e){}
   window.checkVersion=watchVersion();
+  if(S.level.id && S.level.tier===undefined) findLevel();      // a level from before these facts were kept
   pane(last); app.querySelectorAll('[data-pane]').forEach(b=>b.tagName==='BUTTON'&&b.addEventListener('click',()=>pane(b.dataset.pane)));
   app.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>{ const m=b.parentElement.nextElementSibling; m.hidden=!m.hidden; b.classList.toggle('on',!m.hidden); }));
 
@@ -837,7 +872,7 @@ function buildControl(){
     if(e.target.matches('input,select')) return;
     if(e.key==='s'||e.key==='S') act.board();
     if(e.key==='p'||e.key==='P') act.timer();
-    const sv={o:'prices',t:'standings',m:'matchday',h:'off'}[e.key.toLowerCase()]; if(sv) act.side(sv);
+    const sv={o:'prices',t:'standings',m:'matchday',l:'level',v:'versus',d:'hardest',b:'top',h:'off'}[e.key.toLowerCase()]; if(sv) act.side(sv);
     if('1234'.includes(e.key)){ e.preventDefault(); pane('live'); app.querySelector('#pc'+(+e.key-1)).focus(); }
   });
 
@@ -925,14 +960,16 @@ const getJSON = async (url, ms=8000) => { const c=new AbortController(), t=setTi
 let aredlCache;
 function aredlList(){   // [{id, name, place}], place '' for legacy levels; empty list if the API can't be reached
   return aredlCache ||= getJSON(AREDL_API).then(l=>(Array.isArray(l)?l:l.data||[]).filter(x=>x&&x.name&&x.level_id)
-    .map(x=>({id:x.level_id,name:String(x.name),place:String(x.status||'').toLowerCase()==='legacy'||x.legacy===true?'':x.position||'',song:x.song>0?x.song:x.song==null?'':0}))).catch(()=>{ aredlCache=null; return []; });
+    .map(x=>({id:x.level_id,name:String(x.name),place:String(x.status||'').toLowerCase()==='legacy'||x.legacy===true?'':x.position||'',song:x.song>0?x.song:x.song==null?'':0,
+      tier:+x.gddl_tier||'',fun:x.is_edel_pending?'':+x.edel_enjoyment||'',tags:[]}))).catch(()=>{ aredlCache=null; return []; });
 }
 async function aredlFind(name, id){
   const list=await aredlList(), hits=list.filter(x=>id ? String(x.id)===String(id) : norm(x.name)===norm(name));
   if(hits.length){
     const hit=hits.sort((a,b)=>(a.place||1e9)-(b.place||1e9))[0], out={...hit,src:'AREDL'};
     try{ const d=await getJSON(`${AREDL_API}/${hit.id}`), who=d.publisher||{}, v=(d.verifications||[])[0]||{};
-      out.creator=who.global_name||who.username||''; out.video=v.video_url||''; }catch(e){ /* the list is enough */ }
+      out.creator=who.global_name||who.username||''; out.video=v.video_url||'';
+      const by=c=>(d.tags||[]).filter(t=>t&&t.category===c&&t.name).map(t=>t.name); out.tags=[...by('Gameplay').filter(t=>t!=='Unbalanced'),...by('Gamemode'),...by('Length')].slice(0,6); }catch(e){ /* the list is enough */ }
     return out;
   }
   if(!name || list.length) return null;
@@ -988,7 +1025,7 @@ async function findLevel(byName){
   // values typed in by hand for this level stay, everything else belongs to an earlier level
   for(const f of ['id','aredl','creator']) if(!(M[f] && M.hand?.[f]===norm(M.name)) && (byName || f!=='id'&&hit!==undefined)) M[f]=found[f];
   if(byId && !hit) M.id=name;
-  M.video=hit?.video||''; M.diff=hit?.diff||''; M.song=hit?.song??'';
+  M.video=hit?.video||''; M.diff=hit?.diff||''; M.song=hit?.song??''; M.tier=hit?.tier||''; M.fun=hit?.fun||''; M.tags=hit?.tags||[];
   if(hit) findTwins(hit.name);
   const pic=await levelPicture(M);
   if(job!==levelJob) return;
@@ -1027,7 +1064,7 @@ async function loadSheet(){
   try{ seeds=parseSeeds(await loadTabRows(S.sheetUrl,cfg.teamsTab||'Teams')); }catch(e){}
   if(!divs.length) S.sheetStatus='err:'+((err&&err.message)||'could not load');
   else {
-    sheetData={divs,roster,seeds}; try{ localStorage.setItem('gdleague-sheet',JSON.stringify(sheetData)); }catch(e){}
+    sheetData={divs,roster,seeds,ranks:sheetData?.ranks}; try{ localStorage.setItem('gdleague-sheet',JSON.stringify(sheetData)); }catch(e){}
     applySheet();
     S.sheetStatus=`ok:${S.division?S.division+' · ':''}${S.matches.length} matches · `+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   }
@@ -1044,6 +1081,27 @@ function applySheet(){
     if(/^Player \d$/.test(p.name)){ const free=S.roster.find(r=>norm(r.team)===norm(S.teams[p.team].name) && !S.players.some(q=>norm(q.name)===norm(r.player)));
       if(free){ p.name=free.player; p.avatar=recall('pic',p.name)||''; p.icon=recall('icon',p.name)||''; } }
     fromRoster(p); });
+  findFacts(d);
+}
+/* The "Hardest" column is typed by hand ("Bloodbath as of April 2026", "kowareta (video"). -> the level on AREDL, or null if that is not certain. */
+function hardestOn(text, list){
+  const clean=t=>norm(t).replace(/['’]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim(), t=clean(text), short=clean(String(text||'').split(/[(\/,|]/)[0]), exact=n=>list.filter(x=>clean(x.name)===n);
+  if(!t || /start ?pos|off video|private server/i.test(text)) return null;
+  for(const n of [t,short]){ const hit=n?exact(n):[]; if(hit.length) return hit.sort((a,b)=>b.place-a.place)[0]; }      // several with this name: the easier one, nobody gets too much
+  const by=list.filter(x=>clean(x.name.replace(/\(.*/,''))===short); if(by.length===1) return by[0];
+  const front=list.filter(x=>clean(x.name).length>4 && short.startsWith(clean(x.name)+' ')).sort((a,b)=>b.name.length-a.name.length)[0];
+  return front && /^(as|by|on|in|with|100|and)\b/.test(short.slice(clean(front.name).length+1)) ? front : null;
+}
+async function findFacts(d){
+  const list=(await aredlList()).filter(x=>x.place), all=sheetData.roster; if(!list.length) return;
+  const rows=all.map(r=>{ const x=hardestOn(r.hardest,list); return {player:r.player,team:r.team,lv:x?x.name:r.hardest,rank:x?x.place:0,price:+String(r.price||'').replace(/\D/g,'')||0}; });
+  const inDiv=new Set(d.ms.flatMap(m=>[norm(m.t1),norm(m.t2)])), F={players:{},teams:{},top:rows.filter(r=>r.rank&&inDiv.has(norm(r.team))).sort((a,b)=>a.rank-b.rank).slice(0,8).map(({player,team,lv,rank})=>({player,team,lv,rank}))};
+  for(const t of ['A','B']){
+    const mine=rows.filter(r=>norm(r.team)===norm(S.teams[t].name)), known=mine.filter(r=>r.rank).sort((a,b)=>a.rank-b.rank);
+    mine.forEach(r=>{ if(r.lv) F.players[norm(r.player)]={lv:r.rank?r.lv:r.lv.length>26?'':r.lv,rank:r.rank}; });
+    F.teams[t]={best:known[0]&&{lv:known[0].lv,rank:known[0].rank},avg:known.length>=3?Math.round(known.reduce((n,r)=>n+r.rank,0)/known.length):0,spent:mine.reduce((n,r)=>n+r.price,0)};
+  }
+  if(JSON.stringify(F)!==JSON.stringify(S.facts)){ S.facts=F; save(); }
 }
 
 /* ---------- choosing teams and players ----------
@@ -1154,7 +1212,7 @@ function syncControl(){
   const li=$('#lvInfo'); li.textContent = levelInfo.short || [L.creator&&`by ${L.creator}`,L.diff,L.aredl&&`#${String(L.aredl).replace('#','')}`,L.name&&!L.img&&'no picture'].filter(Boolean).join(' · '); li.title=levelInfo.long||'';
   const tw=twins.filter(l=>norm(l.name)===norm(L.name) && l.id!==String(L.id)).slice(0,4).map(l=>`<button data-a="twin" data-id="${esc(l.id)}">${esc([l.creator&&`by ${l.creator}`,l.place?`#${l.place}`:l.diff].filter(Boolean).join(' · '))}</button>`).join('');
   const tb2=$('#lvTwins'); if(tb2.innerHTML!==tw) tb2.innerHTML=tw;
-  $('#bBoard').classList.toggle('on',S.board); ['prices','standings','matchday'].forEach(v=>$('#sv-'+v).classList.toggle('on',S.side===v));
+  $('#bBoard').classList.toggle('on',S.board); ['prices','standings','matchday','level','versus','hardest','top'].forEach(v=>$('#sv-'+v).classList.toggle('on',S.side===v));
   $('#liveT').checked=S.liveInTable; $('#countIn').checked=S.countIn; $('#waitScreen').checked=S.waitScreen; $('#replayOn').checked=S.replay; $('#rpInfo').textContent=S.replay?Replay.status():'';
   // only says something when something is wrong
   const st=S.sheetStatus||'', ss=$('#sheetStatus');

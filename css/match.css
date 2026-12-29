@@ -39,7 +39,7 @@
 .cap.l { left: 16px } .cap.r { right: 16px; text-align: right }
 .cap b { font-size: 33px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis }
 .stage .cap small { font-size: 28px; letter-spacing: .02em; color: #ffd9b0 }
-.stage .turns { position: relative; display: block; height: 28px; overflow: hidden } .turns span { position: absolute; right: 0; animation: turns 16s var(--d) infinite both } .turns span + span { animation-name: turns2 }
+.stage .turns { position: relative; display: block; height: 28px; overflow: hidden } .turns span { position: absolute; right: 0; animation: turns 16s var(--d) infinite both } .turns span + span { animation-name: turns2 } .cap.l .turns span { right: auto; left: 0 }
 @keyframes turns { 0%, 47% { transform: none } 50%, 97% { transform: translateY(-110%) } 97.01% { transform: translateY(110%) } }
 @keyframes turns2 { 0%, 47% { transform: translateY(110%) } 50%, 97% { transform: none } 100% { transform: translateY(-110%) } }
 
@@ -106,7 +106,7 @@
 .won .sign { --l: 0px; --r: 0px } .won .full { top: 65px; color: var(--ink); background: linear-gradient(0deg, #e0992a, var(--gold) 60%) }
 .stage .av { width: 40px; height: 40px; font: 400 20px/1 var(--disp) }
 /* older OBS versions can't mix colours */
-@supports not (color: color-mix(in srgb, red, blue)) { .tm { background: var(--ink) } .half, .tug b { background: var(--v) } .pr { background: var(--c) } .lay { color: #fff; background: var(--ink) } .lay.full { color: var(--on); background: var(--tc) } }
+@supports not (color: color-mix(in srgb, red, blue)) { .tm { background: var(--ink) } .half, .tug b { background: var(--v) } .pr { background: var(--c) } .vs b { background: var(--ink) } .lay { color: #fff; background: var(--ink) } .lay.full { color: var(--on); background: var(--tc) } }
 
 /* ---------- sidebar ---------- */
 .rail { position: absolute; left: 1580px; top: 174px; width: 340px; height: 906px; background: var(--ink); box-shadow: 0 0 60px rgba(0,0,0,.55); display: flex; flex-direction: column }
@@ -125,6 +125,24 @@
 .pr { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 22px; background: linear-gradient(90deg, color-mix(in srgb, var(--c) var(--k), var(--ink)), color-mix(in srgb, var(--c) 24%, var(--ink)) 80%); box-shadow: inset 10px 0 0 var(--v) }
 .pr b { padding-left: 8px; white-space: nowrap; text-shadow: 0 3px 0 rgba(0,0,0,.4) } .pr strong { padding-left: 8px; font-weight: 400; font-size: 100px; line-height: .95; white-space: nowrap; text-shadow: 0 4px 0 rgba(0,0,0,.35) } .pr strong.w { font-size: 58px; text-transform: uppercase }
 .stage .pr small { margin-left: 10px; font-size: 40px; color: #ffe6c4; text-transform: uppercase }
+
+/* the level: big numbers */
+.ftl, .vsl, .tpl { flex: 1; display: flex; flex-direction: column; margin: -16px }
+.ft { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 0 26px; border-top: 4px solid var(--ink); background: linear-gradient(90deg, #6d3009, #331003 85%) } .ft:first-child { border-top: 0; background: linear-gradient(90deg, #c8661a, #7a360b 85%) }
+.stage .ft small { font-size: 32px; color: #ffe0b8; text-transform: uppercase } .ft b { font-size: 112px; line-height: .95; white-space: nowrap } .ft b i { font: inherit; font-size: 44px; color: #ffe0b8; margin-left: 6px }
+.ft.tags { flex-direction: row; flex-wrap: wrap; align-content: center; justify-content: flex-start; gap: 10px } .ft.tags span { padding: 5px 14px; font-size: 32px; background: var(--ink); white-space: nowrap }
+
+/* both teams side by side */
+.heads2 { display: grid; grid-template-columns: 1fr 1fr; height: 118px } .heads2 span { display: grid; place-items: center } .heads2 .logo { max-width: 130px; max-height: 92px }
+.vs { flex: 1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 42px 1fr; gap: 0 4px } .stage .vs small { grid-column: 1 / -1; align-self: center; text-align: center; font-size: 27px; color: #ffe0b8; text-transform: uppercase; white-space: nowrap }
+.vs b { display: grid; place-items: center; font-size: 56px; white-space: nowrap; color: var(--u); background: color-mix(in srgb, var(--v) 20%, var(--ink)) } .vs b.up { color: var(--w); background: var(--v) }
+.form { display: flex; gap: 3px } .form i { width: 28px; height: 44px; display: grid; place-items: center; font: inherit; font-size: 26px; color: #fff; background: var(--ink) } .form .W { background: #1f9d55 } .form .L { background: #c93a34 } .form .D { background: #6b625c }
+
+/* hardest level of each player, best of the league */
+.pr em { padding-left: 8px; font-style: normal; white-space: nowrap; color: #ffe6c4 } .hl .pr { gap: 4px } .hl .pr strong { font-size: 84px }
+.tp { flex: 1; display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 10px; padding: 0 14px 0 18px; border-top: 1px solid var(--line) } .tp:first-child { border-top: 0 }
+.tp strong { font-weight: 400; font-size: 46px; color: var(--gold) } .tp span { display: flex; flex-direction: column; gap: 5px; white-space: nowrap } .stage .tp small { color: #ffe0b8; text-transform: none }
+.tp.hot { background: var(--tc); color: var(--on) } .tp.hot strong, .stage .tp.hot small { color: inherit }
 
 /* standings */
 .table { flex: 1; display: flex; flex-direction: column; margin: -8px }
