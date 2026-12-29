@@ -559,7 +559,7 @@ function patchWait(root){
     root.run=runner(root.querySelector('.waitl canvas'));
   }
   const want=waitView(), show=()=>{ const v=waitView(), L=S.level, el=root.querySelector('.waitl'), name=L.name||'???';
-    const html = v==='tech' ? `<small>We’ll be right back</small><b style="font-size:280px">Technical break</b><span>${S.started&&!S.roundOver?`Round ${S.round} continues with ${mmss(Math.ceil(timeLeft()))} on the clock`:'The match continues soon'}</span>`
+    const html = v==='tech' ? `<small>We’ll be right back</small><b style="font-size:236px">Technical break</b><span>${S.started&&!S.roundOver?`Round ${S.round} continues with ${mmss(Math.ceil(timeLeft()))} on the clock`:'The match continues soon'}</span>`
       : v==='ready' ? `<small>Get ready</small><b style="font-size:${fitSize(name,300,1640)}px">${esc(name)}</b>${L.creator?`<span>by ${esc(L.creator)}</span>`:''}`
       : v ? `<small>Round ${S.round}</small><b style="font-size:224px">Waiting for the level</b>` : root.waitHTML||'';
     root.waitNow=v; root.classList.toggle('waiting',!!v); root.run(!!v);
