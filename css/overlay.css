@@ -148,3 +148,12 @@ html.mode-control,body.mode-control{background:#070910;overflow-y:auto;height:au
 .ctl .add{display:flex;align-items:center;justify-content:center;height:34px;margin-top:6px;border-radius:6px;background:#1d2440;font:600 13px var(--ui);cursor:pointer}
 .ctl .add:hover{background:#27305a}
 .ctl .add.busy{opacity:.5;pointer-events:none}
+.ctl button.avbtn{padding:0;min-width:0;width:38px;height:38px}
+.ctl .more .btn{display:flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border-radius:6px;background:#1d2440;font:600 13px var(--ui);cursor:pointer}
+.ctl .more .btn:hover{background:#27305a}
+/* song of the level */
+.ctl #lvSong{flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.ctl #lvSong[hidden]{display:none}
+.ctl #lvSong .add{margin:0;padding:0 12px}
+.ctl #lvSong a{color:#9fb0ff}
+.ctl #lvSong small{flex:1 0 100%;opacity:.7;overflow-wrap:anywhere}

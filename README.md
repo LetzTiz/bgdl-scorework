@@ -124,6 +124,12 @@ Music plays on Starting Soon and on the waiting screen and fades out at GO. Add 
 and artist come from the file and can be corrected there. They are shown in the bottom left corner when a song starts. The songs stay on your
 computer, they are not part of this project. Volume and "next song" are under Live. The sound comes out of your speakers and is in the
 stream through "Desktop Audio"; with "Control audio via OBS" in the browser source it gets its own fader instead.
+During a round the song of the level can play: Setup > Level shows its number, title and artist by itself (AREDL and GDHistory). The file has to be
+added once per song with "Add MP3", because Newgrounds doesn't let programs download: from the song's page on Newgrounds, or the file Geometry
+Dash has already saved (`%localappdata%\GeometryDash\<number>.mp3`; several at once are sorted by their number). It starts at GO, pauses
+with the clock and stops with the round. "Volume in the match" is under Setup > Music. Every artist on Newgrounds sets his own license, it is on
+the page of the song.
+
 Only use songs you are allowed to use, and copy their credit into the description of the stream (NCS and most others ask for that).
 
 Who takes the lead (from 20 %) gets a band over the window, whoever dies from 80 % on a big "So close". The sign beside each window shows place,
