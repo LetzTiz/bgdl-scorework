@@ -164,6 +164,7 @@ function avatar(p, cls){
 const timeLeft = () => S.timer.end ? clamp((S.timer.end-Date.now())/1000,0,S.timer.left) : S.timer.left;
 const counting = () => S.timer.end && S.timer.end-Date.now()>S.timer.left*1000;
 const elapsed = () => S.minutes*60 - timeLeft();
+const ROUND = { key:()=>Music.keyOf(S.level), at:()=>S.timer.end && !counting() && timeLeft()>0 && !S.roundOver ? Math.max(0,elapsed()) : null };   // for the song of the level
 const mmss = sec => { sec=Math.max(0,sec); return Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0'); };
 const clockText = () => mmss(Math.ceil(timeLeft()));
 const digits = t => t.replace(/\d/g,'<i>$&</i>');     // every digit in a box of the same width
@@ -699,11 +700,11 @@ function buildControl(){
   const player=i=>`
         <div class="pl" data-pl="${i}">
           <div class="line">
-            <label class="avbtn" data-av="${i}" title="Upload a picture"><input class="logoin" type="file" accept="image/*" data-avin="${i}"></label>
+            <button class="avbtn" data-av="${i}" data-a="pickIcon" data-i="${i}" title="Choose the Geometry Dash icon"></button>
             <span class="pick"><select data-player="${i}" title="Player"></select><input placeholder="Player name" hidden></span>
             <button class="ic" data-edit title="Icon, country, hardest, picture">✎</button>
           </div>
-          <div class="line more" hidden><input data-pk="icon" data-i="${i}" placeholder="Icon code, e.g. c133-8-12" title="The player's cube in Geometry Dash" autocomplete="off" spellcheck="false" style="flex:2 1 150px"><button data-a="pickIcon" data-i="${i}">Choose</button><i class="brk"></i><input data-pk="country" data-i="${i}" placeholder="Country"><input data-pk="hardest" data-i="${i}" placeholder="Hardest"><button class="ic" data-a="avdel" data-i="${i}" title="Remove the picture">✕</button><small class="gdsay" data-gdsay="${i}"></small></div>
+          <div class="line more" hidden><input data-pk="icon" data-i="${i}" placeholder="Icon code, e.g. c133-8-12" title="The player's cube in Geometry Dash" autocomplete="off" spellcheck="false" style="flex:2 1 150px"><button data-a="pickIcon" data-i="${i}">Choose</button><i class="brk"></i><input data-pk="country" data-i="${i}" placeholder="Country"><input data-pk="hardest" data-i="${i}" placeholder="Hardest"><label class="btn">Picture<input class="logoin" type="file" accept="image/*" data-avin="${i}"></label><button class="ic" data-a="avdel" data-i="${i}" title="Remove the picture">✕</button><small class="gdsay" data-gdsay="${i}"></small></div>
         </div>`;
   app.innerHTML = `
   <div class="ctl">
@@ -764,6 +765,7 @@ function buildControl(){
       <h3>Level</h3>
       <div class="line"><div class="lvimg" id="lvImg"></div><div class="grow"><input data-k="level.name" placeholder="Level name or ID" list="levels" autocomplete="off"><datalist id="levels"></datalist><p id="lvInfo"></p><div id="lvTwins"></div></div><button class="ic" data-edit title="Fill in by hand">✎</button></div>
       <div class="line more" hidden><input data-k="level.creator" placeholder="Creator" style="flex:2"><input data-k="level.aredl" placeholder="AREDL #"><input data-k="level.id" placeholder="Level ID"><input data-k="level.pic" placeholder="Picture link" style="flex-basis:100%"></div>
+      <div class="line" id="lvSong" hidden></div>
 
       <details><summary>More</summary>
         <label class="opt"><span>League</span><input data-k="league"></label>
@@ -857,7 +859,8 @@ function buildControl(){
   app.querySelectorAll('input[id^=pc]').forEach(el=>el.addEventListener('keydown',e=>{
     if(e.key==='Enter' && el.value!==''){ act.death(+el.id.slice(2), +el.value); el.value=''; }
   }));
-  Music.panel(app.querySelector('#musicSetup'),app.querySelector('#musicLive'));
+  Music.panel(app.querySelector('#musicSetup'),app.querySelector('#musicLive'),ROUND);
+  Music.levelPanel(app.querySelector('#lvSong'),()=>S.level,L=>getJSON('find-level?song='+L.id,16000).then(d=>d.song&&+d.song.id===+L.song?d.song:null).catch(()=>null));
   app.querySelector('#liveT').addEventListener('change',()=>act.liveTable());
   app.querySelector('#countIn').addEventListener('change',e=>{ S.countIn=e.target.checked; save(); });
   app.querySelector('#replayOn').addEventListener('change',e=>{ S.replay=e.target.checked; save(); });
@@ -921,7 +924,7 @@ const getJSON = async (url, ms=8000) => { const c=new AbortController(), t=setTi
 let aredlCache;
 function aredlList(){   // [{id, name, place}], place '' for legacy levels; empty list if the API can't be reached
   return aredlCache ||= getJSON(AREDL_API).then(l=>(Array.isArray(l)?l:l.data||[]).filter(x=>x&&x.name&&x.level_id)
-    .map(x=>({id:x.level_id,name:String(x.name),place:String(x.status||'').toLowerCase()==='legacy'||x.legacy===true?'':x.position||''}))).catch(()=>{ aredlCache=null; return []; });
+    .map(x=>({id:x.level_id,name:String(x.name),place:String(x.status||'').toLowerCase()==='legacy'||x.legacy===true?'':x.position||'',song:x.song>0?x.song:x.song==null?'':0}))).catch(()=>{ aredlCache=null; return []; });
 }
 async function aredlFind(name, id){
   const list=await aredlList(), hits=list.filter(x=>id ? String(x.id)===String(id) : norm(x.name)===norm(name));
@@ -984,7 +987,7 @@ async function findLevel(byName){
   // values typed in by hand for this level stay, everything else belongs to an earlier level
   for(const f of ['id','aredl','creator']) if(!(M[f] && M.hand?.[f]===norm(M.name)) && (byName || f!=='id'&&hit!==undefined)) M[f]=found[f];
   if(byId && !hit) M.id=name;
-  M.video=hit?.video||''; M.diff=hit?.diff||'';
+  M.video=hit?.video||''; M.diff=hit?.diff||''; M.song=hit?.song??'';
   if(hit) findTwins(hit.name);
   const pic=await levelPicture(M);
   if(job!==levelJob) return;
@@ -1127,7 +1130,7 @@ function syncControl(){
     const {src:pic,gd}=pictureFor(p), ab=$(`[data-av="${i}"]`), lp=$(`[data-lp="${i}"]`), ok=lp.querySelector('[data-a=complete]');
     fillPicker($(`[data-player="${i}"]`),[['',(S.roster||[]).filter(r=>norm(r.team)===norm(S.teams[p.team].name)).map(r=>r.player)]],p.name);
     ab.style.backgroundImage=pic?`url("${pic}")`:''; ab.classList.toggle('has',!!pic); ab.classList.toggle('gd',!!gd&&!!pic); $(`[data-a=avdel][data-i="${i}"]`).disabled=!p.avatar;
-    $(`[data-gdsay="${i}"]`).textContent = p.icon&&!GDIcon.parse(p.icon) ? 'This is not an icon code. Press Choose and pick the icon.' : p.icon&&!p.avatar&&gdIcon(p)===null ? 'The icon can’t be loaded right now.' : '';
+    $(`[data-gdsay="${i}"]`).textContent = p.icon&&!GDIcon.parse(p.icon) ? 'This is not an icon code. Press Choose and pick the icon.' : p.icon&&p.avatar ? 'The uploaded picture is shown instead of the icon. ✕ removes it.' : p.icon&&gdIcon(p)===null ? 'The icon can’t be loaded right now.' : '';
     lp.style.setProperty('--tc',tc(p.team)); lp.querySelector('.nm').textContent=p.name;
     ok.textContent=p.done?'Undo':'Beaten'; ok.disabled=S.roundOver||(beaten()&&!p.done);
   });
@@ -1153,7 +1156,7 @@ if(MODE==='overlay'){
   const born=Date.now(), sign=()=>{ try{ localStorage.setItem('gdleague-on-match',String(Date.now())); if(+localStorage.getItem('gdleague-reload')>born) location.reload(); }catch(e){} };
   sign(); setInterval(sign,2000); addEventListener('pagehide',()=>{ try{ localStorage.removeItem('gdleague-on-match'); }catch(e){} });
 }
-window.MUSIC = MODE==='overlay' ? Music.scene(()=>!!waitView()||counting(), ()=>document.querySelector('.waitl')) : null;      // while waiting, until GO
+window.MUSIC = MODE==='overlay' ? Music.scene(()=>!!waitView()||counting(), ()=>document.querySelector(ROUND.at()===null?'.waitl':'#app .fx'), ROUND) : null;      // while waiting, until GO, and the song of the level
 window.GDL = { act, get state(){ return S; }, save, timeLeft };   // for scripts that drive the overlay from outside
 render();
 tick();

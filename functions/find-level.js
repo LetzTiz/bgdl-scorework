@@ -1,4 +1,5 @@
-/* Cloudflare Pages Function: /find-level?q=<level name or ID> -> {levels:[{id, name, creator, diff}]}, best match first.
+/* Cloudflare Pages Function: /find-level?q=<level name or ID> -> {levels:[{id, name, creator, diff, song}]}, best match first.
+                              /find-level?song=<level ID>       -> {song:{id, title, artist}}, the song the level uses in the game
 
    Finds levels that are not on AREDL. The data comes from GDHistory (history.geometrydash.eu), which can't be read
    from a browser directly, only from a server. Cloudflare runs this file by itself, there is nothing to set up. */
@@ -22,11 +23,24 @@ async function search(query, filter) {
   if (!Array.isArray(d.hits)) throw new Error('GDHistory: no result list');
   return d.hits.filter(h => h && h.online_id && h.cache_level_name).map(h => ({
     id: String(h.online_id), name: String(h.cache_level_name).trim(), creator: h.cache_username || '',
-    diff: h.cache_stars > 0 && DIFF[h.cache_filter_difficulty] || '' }));
+    diff: h.cache_stars > 0 && DIFF[h.cache_filter_difficulty] || '', song: h.cache_song_id > 0 ? h.cache_song_id : '' }));
+}
+
+async function songOf(level) {
+  const r = await fetch(`https://history.geometrydash.eu/api/v1/level/${level}/`, {
+    headers: { Accept: 'application/json', 'User-Agent': 'bgdl-scorework (+https://github.com/LetzTiz/bgdl-scorework)' },
+    signal: AbortSignal.timeout(9000), cf: { cacheTtl: 86400, cacheEverything: true },
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('GDHistory: HTTP ' + r.status);
+  const known = ((await r.json()).records || []).map(x => x.song).filter(x => x && x.online_id > 0 && x.song_name);
+  const x = known[known.length - 1];                  // the newest record that names one
+  return x ? { id: x.online_id, title: String(x.song_name).trim(), artist: String(x.artist_name || '').trim() } : null;
 }
 
 export async function onRequestGet({ request }) {
-  const q = (new URL(request.url).searchParams.get('q') || '').trim().slice(0, 40);
+  const params = new URL(request.url).searchParams, q = (params.get('q') || '').trim().slice(0, 40), level = (params.get('song') || '').trim();
+  if (/^\d{3,10}$/.test(level)) try { return answer({ song: await songOf(level) }); } catch (e) { return answer({ error: String(e.message || e) }, 502); }
   if (!q) return answer({ error: 'q is missing' }, 400);
   try {
     if (/^\d{5,10}$/.test(q)) return answer({ levels: await search('', `online_id = ${q}`) });
