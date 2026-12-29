@@ -120,7 +120,7 @@ const Music = (() => {
         if (c.left < 20) urlOf(c.next).catch(() => {});
       }
       clearInterval(timer); timer = setInterval(() => {      // fades: in .8 s, out 1.2 s, and out at the end of a song
-        level = Math.min(1, Math.max(0, level + (on ? .05 / .8 : -.05 / 1.2)));
+        level = Math.min(1, Math.max(0, level + (on ? .05 / .8 : -.05 / 1.2))); if (level < .001) level = 0;
         const v = play / 100, end = id && audio.duration ? Math.min(1, Math.max(0, (audio.duration - audio.currentTime) / 1.2)) : 1; audio.volume = Math.min(1, v * v * level * end);
         if (!level && !on && !busy && id) { audio.pause(); id = null; }
       }, 50);

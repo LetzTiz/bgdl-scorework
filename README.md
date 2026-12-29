@@ -97,7 +97,7 @@ remembered for each team and player.
 
 The dots at the bottom of Setup show which scenes are connected. If one stays grey: refresh it in OBS (Properties → Refresh cache of current page).
 Panel and scenes must run in the same OBS and use the same address. After an update of this project, OBS keeps showing the old version until
-the panel and the scenes are refreshed: refresh the panel, then press "Reload" next to the dots.
+the panel and the scenes are refreshed: press "Reload" next to the dots. The button turns orange when there is a new version.
 
 ### Scenes stay empty after OBS was restarted
 OBS loads each browser source once at the start. If the site can't be reached at that moment (Wi-Fi not ready yet), the scene stays empty until
