@@ -88,7 +88,7 @@ The control panel has two tabs (next to each other if the window is wide enough)
 - **Setup**: start time, teams, players, level. ✎ opens the fields that are normally filled in by themselves. More: rounds, minutes, tags, sheet.
 
 "Died at" + Enter raises the best % when it is higher and shows the pop-up. To correct a best %, click on the number.
-Hold the mouse over a button to see its key: P timer, 1–4 player, S stats, T / M / O / L / V / D / B sidebar, H hide.
+Hold the mouse over a button to see its key: P timer, 1–4 player, S stats, T / M / O / L / V / D / B sidebar, K technical break, H hide.
 
 The control panel also fills the other scenes: team names, colours and logos are the same everywhere.
 Teams and players are chosen from lists that come from the sheet (Schedule and Roster tabs). A new team brings its players, logo,
@@ -114,6 +114,8 @@ If nothing is found, type the ID by hand under ✎; the reveal also works withou
 Timer: 15 minutes per level, start and pause it with the button or the key P.
 The round stops as soon as somebody beats the level (button "Beaten", a second click takes it back) or when the time
 is up. Then check the best % of the others and press "End round".
+"Technical break" (key K) stops the clock and covers the game windows until everything works again, with the waiting music. "Continue" goes on
+at the same time on the clock, with 3-2-1-GO for everyone. "End break" only brings the windows back, the clock stays paused.
 "Time's up" (6 s), the round result and, after the last round, the match result (7 s each) play full screen on their own. The
 winner gets the crown, the other team shrinks into the dark. The score at the top counts up when the result has gone.
 
