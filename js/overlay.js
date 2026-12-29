@@ -32,6 +32,7 @@ const DEFAULT = {
   sideSecs: 12,           // it leaves again after this many seconds (0 = stays)
   sideUntil: 0,
   started: false,         // the round has started (Start was pressed)
+  tech: 0,                // technical break since (ms timestamp), 0 = none
   waitScreen: true,       // waiting screen instead of the game windows until the round starts
   replay: true,           // slow-motion replay after "Level beaten" (needs obs/replay.lua)
   countIn: true,          // 3-2-1-GO when a round starts
@@ -173,7 +174,9 @@ const clockClass = () => 'clock' + (timeLeft()<=0?' over':timeLeft()<=60?' low':
 
 // runs four times a second and exactly when a second is over; only touches the clock, not the whole picture
 let wasHeld=false;
+const techText = () => S.tech ? `End break (${mmss((Date.now()-S.tech)/1000)})` : 'Technical break';      // the panel counts how long it has been
 function tick(){
+  if(MODE==='control' && S.tech){ const b=document.querySelector('#bTech'), t=techText(); if(b && b.textContent!==t) b.textContent=t; }
   document.querySelectorAll('.clock').forEach(e=>{ const t=clockText(), c=clockClass();
     if(e.textContent!==t) e.innerHTML=digits(t); if(e.className!==c) e.className=c; });
   if(wasHeld && !scoreHeld()) render();               // the result has gone: now the scoreboard counts up
@@ -545,7 +548,8 @@ function push(ev){ ev.id = (S.events.length ? S.events[S.events.length-1].id : 0
 /* ---------- waiting screen ----------
    Until the round starts, a full screen takes the place of the game windows: "Waiting for the level" with the running cube, after the
    reveal the level. Start opens the match. It lies behind the sidebar and the scoreboard, those can be shown as always. */
-function waitView(){                                // '' = match, 'level' = waiting for the level, 'ready' = level is known
+function waitView(){                                // '' = match, 'level' = waiting for the level, 'ready' = level is known, 'tech' = technical break (at any time)
+  if(S.tech) return 'tech';
   if(!S.waitScreen || S.started || S.roundOver || S.timer.end || S.players.some(p=>p.best||p.done)) return '';
   return S.level.revealed && Date.now()-(S.level.at||0)>800 ? 'ready' : 'level';
 }
@@ -555,7 +559,8 @@ function patchWait(root){
     root.run=runner(root.querySelector('.waitl canvas'));
   }
   const want=waitView(), show=()=>{ const v=waitView(), L=S.level, el=root.querySelector('.waitl'), name=L.name||'???';
-    const html = v==='ready' ? `<small>Get ready</small><b style="font-size:${fitSize(name,300,1640)}px">${esc(name)}</b>${L.creator?`<span>by ${esc(L.creator)}</span>`:''}`
+    const html = v==='tech' ? `<small>We’ll be right back</small><b style="font-size:280px">Technical break</b><span>${S.started&&!S.roundOver?`Round ${S.round} continues with ${mmss(Math.ceil(timeLeft()))} on the clock`:'The match continues soon'}</span>`
+      : v==='ready' ? `<small>Get ready</small><b style="font-size:${fitSize(name,300,1640)}px">${esc(name)}</b>${L.creator?`<span>by ${esc(L.creator)}</span>`:''}`
       : v ? `<small>Round ${S.round}</small><b style="font-size:224px">Waiting for the level</b>` : root.waitHTML||'';
     root.waitNow=v; root.classList.toggle('waiting',!!v); root.run(!!v);
     if(html!==root.waitHTML) el.querySelector('.wtext').innerHTML=root.waitHTML=html;      // only when it changes, so its entrance doesn't start again
@@ -593,7 +598,7 @@ function flashDead(i){
 
 /* ---------- actions ---------- */
 function freshPlayers(){ S.players.forEach(p=>Object.assign(p,{cur:0,best:0,bestT:0,bestAt:0,done:false,doneAt:0,undo:null})); }
-function freshTimer(){ S.timer={left:S.minutes*60,end:0}; S.started=false; }
+function freshTimer(){ S.timer={left:S.minutes*60,end:0}; S.started=false; S.tech=0; }
 const RESULT_MS = 7000;                            // how long a result is on screen; the scoreboard counts up when it has gone
 const beaten = () => S.players.some(p=>p.done);     // somebody beat the level: the round has stopped
 const act = {
@@ -625,13 +630,19 @@ const act = {
     push({kind:'win',p:i,sec}); save();
   },
   timer(){                                   // start / pause
-    if(S.timer.end){ if(counting()) S.started=false; S.timer={left:timeLeft(),end:0}; }
+    if(S.timer.end){ if(counting() && S.timer.left>=S.minutes*60) S.started=false; S.timer={left:timeLeft(),end:0}; }
     else if(S.timer.left>0 && !beaten() && !S.roundOver){
-      const count = S.countIn && !S.started && S.players.every(p=>!p.best), ms = waitView() ? COUNT_MS+800 : COUNT_MS;      // only at the start of a round
-      S.started=true; S.timer={left:S.timer.left,end:Date.now()+S.timer.left*1000+(count?ms:0)};
+      const count = S.countIn && (S.tech || !S.started && S.players.every(p=>!p.best)), ms = waitView() ? COUNT_MS+800 : COUNT_MS;      // at the start of a round and after a technical break
+      S.started=true; S.tech=0; S.timer={left:S.timer.left,end:Date.now()+S.timer.left*1000+(count?ms:0)};
       if(count){ S.side='off'; S.board=false; push({kind:'count'}); }
     }
     save();
+  },
+  // Technical break: the clock stops and a full screen covers the game windows. "Continue" goes on with 3-2-1-GO, "End break" only shows the windows again.
+  tech(){
+    if(S.tech){ S.tech=0; return save(); }
+    if(S.timer.end) act.timer();
+    S.tech=Date.now(); S.side='off'; S.board=false; save();
   },
   timerAdd(d){ const l=clamp(timeLeft()+d,0,5999); S.timer={left:l,end:S.timer.end&&l>0?Date.now()+l*1000:0}; save(); },
   timerReset(){ freshTimer(); save(); },
@@ -652,7 +663,7 @@ const act = {
     const rk=ranking(), pts=roundPts(rk), A=S.teams.A, B=S.teams.B;
     S.score={A:total('A'),B:total('B'),until:Date.now()+RESULT_MS};      // the old score stays up while the result is shown
     S.results.push({A:pts.A,B:pts.B,level:S.level.name,order:rk.map(p=>({name:p.name,team:p.team,pts:p.pts}))});
-    S.roundOver=true; S.timer={left:timeLeft(),end:0};
+    S.roundOver=true; S.timer={left:timeLeft(),end:0}; S.tech=0;
     const w = pts.A>pts.B?'A':pts.B>pts.A?'B':null;
     S.side='off'; S.board=false;
     push({kind:'result',title:`Round ${S.round} result`,a:pts.A,b:pts.B,w});
@@ -756,6 +767,8 @@ function buildControl(){
           <input id="pc${i}" type="number" min="0" max="99" placeholder="%" title="Type the % and press Enter (key ${i+1} jumps here)">
           <button class="gold" data-a="complete" data-i="${i}"></button></div>`).join('')}
       </div>
+
+      <div class="line"><button class="grow" data-a="tech" id="bTech" title="Key K: stops the clock and covers the game windows"></button></div>
 
       <div class="group line"><button id="bReveal" class="grow" data-a="reveal"></button>
         <button class="pri grow" data-a="endRound" id="bEnd">End round</button><button class="pri grow" data-a="nextRound" id="bNext">Next round</button><button class="pri grow" data-a="resetMatch" data-ask id="bNew">New match</button></div>
@@ -872,6 +885,7 @@ function buildControl(){
     if(e.target.matches('input,select')) return;
     if(e.key==='s'||e.key==='S') act.board();
     if(e.key==='p'||e.key==='P') act.timer();
+    if(e.key==='k'||e.key==='K') act.tech();
     const sv={o:'prices',t:'standings',m:'matchday',l:'level',v:'versus',d:'hardest',b:'top',h:'off'}[e.key.toLowerCase()]; if(sv) act.side(sv);
     if('1234'.includes(e.key)){ e.preventDefault(); pane('live'); app.querySelector('#pc'+(+e.key-1)).focus(); }
   });
@@ -1205,7 +1219,8 @@ function syncControl(){
   });
   const over=timeLeft()<=0||beaten(), finished=S.roundOver&&S.results.length>=S.rounds, L=S.level;
   $('#status').textContent = finished ? 'Match finished' : S.roundOver ? `Round ${S.round} finished` : `Round ${S.round} of ${S.rounds} · ${A.tag} ${pts.A} – ${pts.B} ${B.tag}`;
-  const tb=$('#bTimer'); tb.textContent=S.timer.end?'Pause':'Start'; tb.classList.toggle('on',!!S.timer.end); tb.disabled=!S.timer.end&&(over||S.roundOver);
+  const tb=$('#bTimer'); tb.textContent=S.timer.end?'Pause':S.tech&&S.started&&!S.roundOver?'Continue'+(S.countIn?' (3-2-1)':''):'Start'; tb.classList.toggle('on',!!S.timer.end); tb.disabled=!S.timer.end&&(over||S.roundOver);
+  $('#bTech').textContent=techText(); $('#bTech').classList.toggle('new',!!S.tech);
   $('#bEnd').hidden=S.roundOver; $('#bEnd').classList.toggle('pri',over); $('#bNext').hidden=!S.roundOver||finished; $('#bNew').hidden=!finished;
   const rv=$('#bReveal'); rv.textContent=L.revealed?'Hide level':'Reveal level'; rv.disabled=!L.name&&!L.revealed; rv.title=L.name||'Enter the level under Setup first';
   $('#lvImg').style.backgroundImage=L.img?`url("${L.img}")`:'';
