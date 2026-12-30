@@ -26,7 +26,7 @@ const CONFIG = {
     { id: 'silver', name: 'Silver League', tab: 'Schedule Silver',
       zones: [
         { from: 'top', count: 3, kind: 'up', label: 'Promoted to Gold League' },
-        { from: 'bottom', count: 3, kind: 'down',  label: 'Relegated to Bronze League' }
+        { from: 'bottom', count: 3, kind: 'down',  label: 'Out for the next season' }
       ] },
   ],
 
