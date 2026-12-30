@@ -553,13 +553,20 @@ function waitView(){                                // '' = match, 'level' = wai
   if(!S.waitScreen || S.started || S.roundOver || S.timer.end || S.players.some(p=>p.best||p.done)) return '';
   return S.level.revealed && Date.now()-(S.level.at||0)>800 ? 'ready' : 'level';
 }
+// Technical break: the level that is being played, but never before it has been revealed
+function techHTML(){
+  const L=S.level, goes=S.started&&!S.roundOver?`Round ${S.round} continues with ${mmss(Math.ceil(timeLeft()))} on the clock`:'The match continues soon', aredl=String(L.aredl||'').replace('#','').trim();
+  if(!L.name || !L.revealed || S.roundOver) return `<small>We’ll be right back</small><b style="font-size:236px">Technical break</b><span>${goes}</span>`;
+  return `<small class="low">We’ll be right back</small><b class="low" style="font-size:176px">Technical break</b>
+    <div class="wlevel">${L.img?`<i style="background-image:url('${esc(L.img)}')"></i>`:''}<div><em>${goes}</em><strong style="font-size:${fitSize(L.name,100,860)}px">${esc(L.name)}</strong>${L.creator||aredl?`<p>${[L.creator&&`by ${esc(L.creator)}`,aredl&&`<q>AREDL #${esc(aredl)}</q>`].filter(Boolean).join('')}</p>`:''}</div></div>`;
+}
 function patchWait(root){
   if(!root.querySelector('.waitl')){
     root.querySelector('.pic').insertAdjacentHTML('beforebegin','<div class="stage waitl"><div class="wpic"></div><div class="wtext"></div><canvas width="1920" height="420"></canvas></div>');
     root.run=runner(root.querySelector('.waitl canvas'));
   }
   const want=waitView(), show=()=>{ const v=waitView(), L=S.level, el=root.querySelector('.waitl'), name=L.name||'???';
-    const html = v==='tech' ? `<small>We’ll be right back</small><b style="font-size:236px">Technical break</b><span>${S.started&&!S.roundOver?`Round ${S.round} continues with ${mmss(Math.ceil(timeLeft()))} on the clock`:'The match continues soon'}</span>`
+    const html = v==='tech' ? techHTML()
       : v==='ready' ? `<small>Get ready</small><b style="font-size:${fitSize(name,300,1640)}px">${esc(name)}</b>${L.creator?`<span>by ${esc(L.creator)}</span>`:''}`
       : v ? `<small>Round ${S.round}</small><b style="font-size:224px">Waiting for the level</b>` : root.waitHTML||'';
     root.waitNow=v; root.classList.toggle('waiting',!!v); root.run(!!v);
@@ -688,6 +695,24 @@ const act = {
   liveTable(){ S.liveInTable=!S.liveInTable; save(); },
   custom(title,text){ push({kind:'drop',title,text}); save(); }
 };
+
+/* ---------- keys of the Stream Deck ----------
+   obs/stream-deck.lua makes real OBS hotkeys out of these. They arrive here in the match scene (event "bgdl-key"), because OBS can't reach a dock.
+   Same as the buttons in the panel, only more careful: a wrong key must not end a running round or skip a result. */
+const KEYS = {
+  reveal(){ if(S.level.name && !(S.level.revealed && S.started)) act.reveal(); },
+  timer(){ act.timer(); },
+  tech(){ act.tech(); },
+  round(){ if(S.roundOver){ if(!scoreHeld()) act.nextRound(); } else if(beaten() || timeLeft()<=0) act.endRound(); },
+  board(){ act.board(); }
+};
+['standings','matchday','prices','level','versus','hardest','top'].forEach(v=>{ KEYS[v]=()=>act.side(v); });
+let keyAt=0;
+if(MODE==='overlay') addEventListener('bgdl-key',e=>{
+  const k=e.detail&&e.detail.key; if(!Object.hasOwn(KEYS,k) || Date.now()-keyAt<200) return; keyAt=Date.now();
+  try{ receive(localStorage.getItem(KEY)); }catch(x){}          // the newest state first
+  KEYS[k]();
+});
 
 /* ---------- render ---------- */
 function render(){
