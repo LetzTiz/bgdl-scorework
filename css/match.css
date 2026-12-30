@@ -206,6 +206,13 @@
 .wtext > * { display: block; animation: rise1 .6s cubic-bezier(.14,.86,.2,1) both } .wtext { overflow: hidden; padding: 0 40px 10px }
 .stage .wtext small { font-size: 74px; line-height: 1.1; color: var(--bright); letter-spacing: .02em } .wtext b { line-height: 1.15; animation-delay: .07s }
 .wtext span { font-size: 62px; line-height: 1.15; color: rgba(255,255,255,.86); text-transform: none; animation-delay: .14s }
+/* technical break with the level: the lines above it are smaller, everything ends above the jump of the cube (y 684) */
+.stage .wtext small.low { font-size: 60px } .wtext:has(.wlevel) { top: 166px }
+.wtext .wlevel { display: flex; width: max-content; max-width: 1640px; height: 230px; margin: 12px auto 0; background: var(--ink); border-left: 12px solid var(--bright); text-align: left; animation-delay: .14s; clip-path: polygon(0 0, 100% 0, calc(100% - 62px) 100%, 0 100%) }
+.wlevel i { width: 420px; background: center/cover no-repeat; clip-path: polygon(0 0, 100% 0, calc(100% - 62px) 100%, 0 100%) }
+.wlevel > div { display: flex; flex-direction: column; justify-content: center; padding: 0 118px 0 40px } .wlevel i + div { padding-left: 14px }
+.wlevel em { font-style: normal; font-size: 38px; line-height: 1.1; color: var(--bright); text-transform: none } .wlevel strong { font-weight: 400; line-height: 1.12; color: #fff }
+.wlevel p { display: flex; gap: 34px; margin: 0; font-size: 38px; line-height: 1.1; color: rgba(255,255,255,.72); text-transform: none } .wlevel q { quotes: none; color: #fff }
 .waitl canvas { position: absolute; left: 0; bottom: 42px; width: 1920px; height: 420px }
 
 /* 3 - 2 - 1 - GO */

@@ -55,6 +55,7 @@ stinger/
 functions/              run on Cloudflare by themselves: find-level.js searches for levels that are not on AREDL
 levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
 obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started; replay.lua: OBS script for the replays;
+                        stream-deck.lua: OBS script with hotkeys for the buttons of the panel;
                         youtube-chat.css: look of the YouTube chat in OBS
 players/                player pictures, e.g. player-one.png (optional)
 fonts/                  BGDL Condensed, the font of the OBS scenes (narrower Anton, free, OFL);
@@ -113,7 +114,8 @@ If nothing is found, type the ID by hand under ✎; the reveal also works withou
 Timer: 15 minutes per level, start and pause it with the button or the key P.
 The round stops as soon as somebody beats the level (button "Beaten", a second click takes it back) or when the time
 is up. Then check the best % of the others and press "End round".
-"Technical break" (key K) stops the clock and covers the game windows until everything works again, with the waiting music. "Continue" goes on
+"Technical break" (key K) stops the clock and covers the game windows until everything works again, with the waiting music.
+It shows the level that is being played (only after it has been revealed) and the time that is left. "Continue" goes on
 at the same time on the clock, with 3-2-1-GO for everyone. "End break" only brings the windows back, the clock stays paused.
 "Time's up" (6 s), the round result and, after the last round, the match result (7 s each) play full screen on their own. The
 winner gets the crown, the other team shrinks into the dark. The score at the top counts up when the result has gone.
@@ -158,6 +160,23 @@ After "Level beaten" the match scene can show the last seconds of the winner's w
 (OBS > Tools > Scripts > + > choose the file, keep the file where it is) and restart OBS. The script switches on OBS' replay buffer, starts it
 together with the stream or a recording, and hands the clip over to the match scene. No extra scene or source is needed. The clips also stay
 in your recording folder. "End round" ends a replay early. The control panel says under Setup > More whether replays are ready and can switch them off.
+
+## Stream Deck
+Scenes, microphone and stream: Elgato's plugin "OBS Studio" (actions Scene, Mute, Stream). The buttons of the control panel: `obs/stream-deck.lua`.
+Install it once: download the file, keep it in a fixed place, then OBS > Tools > Scripts > + > choose the file. It adds hotkeys that work no
+matter which window is open, even with the panel closed. On the Stream Deck use the action "Hotkey" with these keys:
+
+| F13 | F14 | F15 | F16 | F17 | F18 |
+|---|---|---|---|---|---|
+| Reveal level | Start / Pause / Continue | Technical break | End round / Next round | Standings | Match day |
+
+| F19 | F20 | F21 | F22 | F23 | F24 |
+|---|---|---|---|---|---|
+| Level | Teams | Hardest | Top 8 | Stats | Orbs |
+
+They do the same as the buttons, only more careful: "End round" works when somebody has beaten the level or the time is up, "Next round" when the
+result has gone. Other keys: OBS > Settings > Hotkeys, "BGDL: ...". The match scene must not be shut down while it is hidden (Properties of the
+browser source, "Shutdown source when not visible" off).
 
 ## Players scene in OBS
 Browser source (1920×1080): `https://bgdl-standings.pages.dev/players`
