@@ -38,6 +38,7 @@ const DEFAULT = {
   countIn: true,          // 3-2-1-GO when a round starts
   normalLogos: {},        // teams that use the normal logo instead of the one cut out for the stream {slug: 1}
   roster: [],             // players of both teams from the Roster tab
+  lineups: {},            // the lineups that have been taken over from the schedule (applyLineups)
   facts: {},              // places of the players' hardest levels on AREDL, for the sidebar (findFacts)
   sheetUrl: (typeof CONFIG !== 'undefined' && CONFIG.sheetUrl) || '',
   matches: null, division: '', sheetStatus: '', liveInTable: true,
@@ -205,13 +206,14 @@ function parseSchedule(rows){
   let H=null; for(let i=0;i<Math.min(rows.length,8);i++){ const h=rows[i].map(lc); if(h.some(x=>x.includes('team a'))&&h.some(x=>x.includes('team b'))){ H={i,h}; break; } }
   if(!H) throw new Error('no Team A / Team B columns in the Schedule tab');
   const idx=(...n)=>{ for(const k of n){ const j=H.h.findIndex(x=>x===k); if(j>=0) return j; } for(const k of n){ const j=H.h.findIndex(x=>x.includes(k)); if(j>=0) return j; } return -1; };
-  const c={day:idx('match day'),a:idx('team a'),b:idx('team b'),pa:idx('points a'),pb:idx('points b'),pl:idx('played')};
+  const c={day:idx('match day'),a:idx('team a'),b:idx('team b'),pa:idx('points a'),pb:idx('points b'),pl:idx('played'),la:idx('players a'),lb:idx('players b')};
   const off={day:-2,b:1,pa:4,pb:5,pl:7}; for(const k in off) if(c[k]<0) c[k]=c.a+off[k];
   const num=v=>{ const t=String(v??'').trim().replace(',','.'); return t===''?null:(Number.isFinite(+t)?+t:null); };
+  const who=(r,k)=>c[k]<0?[]:String(r[c[k]]??'').split(/[,;]/).map(n=>n.trim().replace(/^@/,'')).filter(Boolean);      // the lineup, entered with /lineup in Discord
   return rows.slice(H.i+1).map(r=>{
     const g=k=>(r[c[k]]??'').trim(); const s1=num(g('pa')), s2=num(g('pb')); const pl=lc(g('pl'));
     const has=s1!==null&&s2!==null, done=pl==='1'||pl==='true'||pl==='yes';
-    return {day:g('day'),t1:g('a'),t2:g('b'),s1:has?s1:null,s2:has?s2:null,done:has&&done,live:has&&!done};
+    return {day:g('day'),t1:g('a'),t2:g('b'),s1:has?s1:null,s2:has?s2:null,done:has&&done,live:has&&!done,la:who(r,'la'),lb:who(r,'lb')};
   }).filter(m=>m.t1&&m.t2);
 }
 function computeTable(matches, extra){
@@ -1116,11 +1118,26 @@ function applySheet(){
   const d=sheetData.divs.find(d=>has(d,a,b)) || sheetData.divs.find(d=>has(d,a)||has(d,b)) || sheetData.divs[0];
   S.matches=d.ms; S.division=d.name; S.seeds=sheetData.seeds;
   S.roster=sheetData.roster.filter(r=>[a,b].includes(norm(r.team)));
+  applyLineups();
   S.players.forEach(p=>{                             // "Player 1" … are placeholders: take the first free player of the team
     if(/^Player \d$/.test(p.name)){ const free=S.roster.find(r=>norm(r.team)===norm(S.teams[p.team].name) && !S.players.some(q=>norm(q.name)===norm(r.player)));
       if(free){ p.name=free.player; p.avatar=recall('pic',p.name)||''; p.icon=recall('icon',p.name)||''; } }
     fromRoster(p); });
   findFacts(d);
+}
+/* The two players of each team from the schedule ("Players A" / "Players B"). Every lineup is used only once, and only until the first
+   round starts, so players chosen by hand stay. */
+function applyLineups(){
+  const cm=thisMatch(); if(!cm || S.started || S.results.length || S.timer.end) return;
+  for(const t of ['A','B']){
+    const T=norm(S.teams[t].name), own=S.roster.filter(r=>norm(r.team)===T), names=(T===norm(cm.t1)?cm.la:cm.lb)||[];
+    const list=names.map(n=>(own.find(r=>norm(r.player)===norm(n))||{}).player||n).slice(0,2), key=[T,cm.day,...list.map(norm).sort()].join('|');
+    if(!list.length || (S.lineups||{})[t]===key) continue;
+    S.lineups={...S.lineups,[t]:key};
+    const slots=S.players.filter(p=>p.team===t), inUse=n=>slots.some(p=>norm(p.name)===norm(n));
+    const free=slots.filter(p=>!list.some(n=>norm(n)===norm(p.name)));          // whoever is there already keeps the window
+    list.filter(n=>!inUse(n)).forEach(n=>{ const p=free.shift(); if(!p) return; clearPlayer(p); p.name=n; p.avatar=recall('pic',n)||''; p.icon=recall('icon',n)||''; });
+  }
 }
 /* The "Hardest" column is typed by hand ("Bloodbath as of April 2026", "kowareta (video"). -> the level on AREDL, or null if that is not certain. */
 function hardestOn(text, list){
@@ -1165,7 +1182,7 @@ function setTeam(t, name){
   remember('team',T.name,{tag:T.tag,color:T.color,logo:T.logo});
   const m=recall('team',name)||{};
   Object.assign(T,{name,tag:m.tag||tagOf(name),logo:m.logo||'',color:[m.color,DEFAULT.teams[t].color].find(c=>c&&c!==o.color)||T.color});
-  S.players.filter(p=>p.team===t).forEach(clearPlayer);
+  S.players.filter(p=>p.team===t).forEach(clearPlayer); S.lineups={};
   applySheet(); save(); loadSheet();
 }
 function setPlayer(i, name){
