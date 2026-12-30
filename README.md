@@ -56,7 +56,6 @@ functions/              run on Cloudflare by themselves: find-level.js searches 
 levels/                 own level pictures, e.g. sonic-wave.jpg (optional)
 obs/                    auto-refresh.lua: OBS script that refreshes the scenes after OBS has started; replay.lua: OBS script for the replays;
                         youtube-chat.css: look of the YouTube chat in OBS
-music/                  3 free chiptunes (CC0), play until own songs are added in the control panel
 players/                player pictures, e.g. player-one.png (optional)
 fonts/                  BGDL Condensed, the font of the OBS scenes (narrower Anton, free, OFL);
                         Inter and Chakra Petch for the control panel (free, OFL)
@@ -122,10 +121,11 @@ winner gets the crown, the other team shrinks into the dark. The score at the to
 Course of a round: the match scene waits for the level ("Waiting for the level"), "Reveal level" shows it and it stays on screen
 ("Get ready"), "Start" opens the game windows and counts 3-2-1-GO. The waiting screen and 3-2-1-GO can be switched off under Setup > More.
 
-Music plays on Starting Soon and on the waiting screen and fades out at GO. Add your own songs under Setup > Music (MP3, several at once); title
-and artist come from the file and can be corrected there. They are shown in the bottom left corner when a song starts. The songs stay on your
-computer, they are not part of this project. Volume and "next song" are under Live. The sound comes out of your speakers and is in the
-stream through "Desktop Audio"; with "Control audio via OBS" in the browser source it gets its own fader instead.
+Music plays on Starting Soon and on the waiting screen and fades out at GO. No songs are part of this project: add yours under Setup > Music
+(MP3, several at once), until then it stays quiet. Title and artist come from the file and can be corrected there; the songs of the official
+levels by DJVI and Waterflame are recognised by their file name. They are shown in the bottom left corner when a song starts. The songs stay on
+your computer. Volume and "next song" are under Live. The sound comes out of your speakers and is in the stream through "Desktop Audio"; with
+"Control audio via OBS" in the browser source it gets its own fader instead.
 During a round the song of the level can play: Setup > Level shows its number, title and artist by itself (AREDL and GDHistory). The file has to be
 added once per song with "Add MP3", because Newgrounds doesn't let programs download: from the song's page on Newgrounds, or the file Geometry
 Dash has already saved (`%localappdata%\GeometryDash\<number>.mp3`; several at once are sorted by their number). It starts at GO, pauses

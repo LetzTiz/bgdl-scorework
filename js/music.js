@@ -2,7 +2,7 @@
    Music while everybody is waiting (Starting Soon and the waiting screen of the match scene)
 
    Songs: added in the control panel (Setup > Music). The files stay on this computer (IndexedDB of the browser in OBS), they are not
-   uploaded anywhere. As long as there are none, the free chiptunes from music/ play.
+   uploaded anywhere. As long as there are none, it is quiet.
    It works like a radio: which song plays and where it is follows from the clock (t0 = when the list started), so all scenes
    carry on at the same place without talking to each other. Every new song shows its title and artist in the bottom left corner.
 
@@ -12,19 +12,25 @@
    ========================================================================== */
 const Music = (() => {
   const KEY = 'gdleague-music', ON = 'gdleague-music-on';
-  const FREE = [148.558, 145.632, 163.84].map((dur, i) => ({ id: 'free' + (i + 1), src: `music/action-chiptune-${i + 1}.mp3`, title: `Action Chiptune ${i + 1}`, artist: 'Juhani Junkala', dur }));
+  // songs of the official levels, as they are called in the game's folder Resources or on Newgrounds: these files have no proper title inside
+  const KNOWN = { 'DJVI': { BackOnTrack: [522654, 'Back On Track'], DryOut: [498543, 'Dry Out'], BaseAfterBase: [404997, 'Base After Base'], CantLetGo: [485351, 'Can’t Let Go'], Cycles: [529148, 'Cycles'], xStep: [516735, 'xStep'] },
+    'Waterflame': { Jumper: [168734, 'Jumper'], TimeMachine: [291458, 'Time Machine'], Clutterfunk: [505816, 'Clutterfunk'], Electroman: [479319, 'Electroman Adventures'], HexagonForce: [568699, 'Hexagon Force'], BlastProcessing: [507560, 'Blast Processing'], GeometricalDominator: [641172, 'Geometrical Dominator'] } };
+  const known = file => {
+    const n = file.replace(/\.\w{2,4}$/, '').replace(/\s*\(\d+\)$/, ''), id = (/^\d{4,}(?=\D|$)/.exec(n) || [])[0], key = n.toLowerCase().replace(/[^a-z]/g, '');
+    for (const [artist, songs] of Object.entries(KNOWN)) for (const [f, [ng, title]] of Object.entries(songs)) if (id ? +id === ng : key === f.toLowerCase() || key === title.toLowerCase().replace(/[^a-z]/g, '')) return { title, artist, ncs: false };
+    return null;
+  };
   const NEW = () => ({ vol: 50, t0: 0, songs: [], mvol: 30, levels: {} });         // mvol: volume during a round, levels: key -> song
   const read = () => { try { return { ...NEW(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { return NEW(); } };
   const change = f => { const d = read(); f(d); try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} return d; };
-  const listOf = d => d.songs.length ? d.songs : FREE;
 
-  // the song of this moment: {song, at: second in it, left: seconds until the next one, next}
+  // the song of this moment: {song, at: second in it, left: seconds until the next one, next}, or null without songs
   function current(d = read()) {
-    const list = listOf(d), all = list.reduce((s, x) => s + x.dur, 0); let at = (((Date.now() - d.t0) / 1000) % all + all) % all, i = 0;
+    const list = d.songs; if (!list.length) return null; const all = list.reduce((s, x) => s + x.dur, 0); let at = (((Date.now() - d.t0) / 1000) % all + all) % all, i = 0;
     while (i < list.length - 1 && at >= list[i].dur) at -= list[i++].dur;
     return { song: list[i], at, left: list[i].dur - at, next: list[(i + 1) % list.length] };
   }
-  const skip = () => change(d => { d.t0 -= current(d).left * 1000 + 5; });
+  const skip = () => change(d => { const c = current(d); if (c) d.t0 -= c.left * 1000 + 5; });
 
   /* ---------- files ---------- */
   function store(mode, f) {
@@ -34,11 +40,12 @@ const Music = (() => {
     });
   }
   const urls = {};      // loaded completely first: then every place in the song can be reached at once
-  const urlOf = song => urls[song.id] ||= (song.src ? fetch(song.src).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); }) : store('readonly', s => s.get(song.id)))
-    .then(b => { if (!b) throw new Error('file is gone'); return URL.createObjectURL(b); }).catch(e => { delete urls[song.id]; if (song.src) return song.src; throw e; });
+  const urlOf = song => urls[song.id] ||= store('readonly', s => s.get(song.id))
+    .then(b => { if (!b) throw new Error('file is gone'); return URL.createObjectURL(b); }).catch(e => { delete urls[song.id]; throw e; });
 
   // title and artist from the tags in the file, otherwise from its name ("Artist - Title [NCS Release].mp3", "123456_Title.mp3")
   async function describe(file) {
+    const official = known(file.name); if (official) return official;
     const b = new Uint8Array(await file.slice(0, 300000).arrayBuffer()), tag = {}; let seen = file.name;
     if (String.fromCharCode(...b.slice(0, 3)) === 'ID3') {
       const v = b[3], n7 = p => b[p] << 21 | b[p + 1] << 14 | b[p + 2] << 7 | b[p + 3], n8 = p => (b[p] << 24 | b[p + 1] << 16 | b[p + 2] << 8 | b[p + 3]) >>> 0;
@@ -103,12 +110,12 @@ const Music = (() => {
       busy = true; id = c.song.id;
       try {
         audio.src = await urlOf(c.song); await new Promise((ok, no) => { audio.oncanplay = ok; audio.onerror = no; audio.load(); });
-        const h = here(); audio.currentTime = Math.min(h.song.id === id ? h.at : 0, c.song.dur - .1); await audio.play(); title(c.song);
+        const h = here(); audio.currentTime = Math.min(h && h.song.id === id ? h.at : 0, c.song.dur - .1); await audio.play(); title(c.song);
       } catch (e) { if (!e || e.name !== 'NotAllowedError') { audio.pause(); id = null; await new Promise(r => setTimeout(r, 3000)); } }
       busy = false;
     }
     function step() {
-      const d = read(), c = here(d), on = api.on && active && document.visibilityState === 'visible' && (c.match ? d.mvol > 0 : d.vol > 0 && want());
+      const d = read(), c = here(d), on = !!c && api.on && active && document.visibilityState === 'visible' && (c.match ? d.mvol > 0 : d.vol > 0 && want());
       if (on) play = c.match ? d.mvol : d.vol;
       if (levelSong(d)) urlOf(levelSong(d)).catch(() => {});               // ready before GO
       if (on) {
@@ -135,9 +142,9 @@ const Music = (() => {
     setup.innerHTML = `<div class="songs"></div><label class="add">+ Add songs<input class="logoin" type="file" accept="audio/*,.mp3" multiple></label><p class="warn" hidden></p><label class="opt"><span>Volume in the match</span><input type="range" min="0" max="100" step="5" data-mvol></label>`;
     live.innerHTML = `<span class="now"></span><input type="range" min="0" max="100" step="5" title="Music volume, 0 = off"><button class="ic" title="Next song">⏭</button>`;
     const rows = setup.querySelector('.songs'), warn = setup.querySelector('.warn'), now = live.querySelector('.now'), vol = live.querySelector('input');
-    const draw = () => { const l = read().songs; rows.innerHTML = l.length ? l.map(s => `<div class="line" data-song="${s.id}"><input data-f="title" value="${h(s.title)}" placeholder="Title"><input data-f="artist" value="${h(s.artist)}" placeholder="Artist"><button class="ic" title="Remove">✕</button></div>`).join('') : '<p>3 free chiptunes, until you add songs</p>'; };
+    const draw = () => { const l = read().songs; rows.innerHTML = l.length ? l.map(s => `<div class="line" data-song="${s.id}"><input data-f="title" value="${h(s.title)}" placeholder="Title"><input data-f="artist" value="${h(s.artist)}" placeholder="Artist"><button class="ic" title="Remove">✕</button></div>`).join('') : '<p>No songs yet, so it stays quiet while waiting</p>'; };
     const mvol = setup.querySelector('[data-mvol]'), inRound = d => round && round.at() !== null && d.levels[round.key()];
-    const tell = () => { const d = read(), lv = inRound(d), s = lv || current(d).song, v = lv ? d.mvol : d.vol; if (mvol !== document.activeElement) mvol.value = d.mvol; live.querySelector('button').hidden = !!lv; now.textContent = v ? '♪ ' + [s.title, s.artist].filter(Boolean).join(' – ') : '♪ Music off'; if (vol !== document.activeElement) vol.value = v; };
+    const tell = () => { const d = read(), lv = inRound(d), s = lv || (current(d) || {}).song, v = lv ? d.mvol : d.vol; if (mvol !== document.activeElement) mvol.value = d.mvol; live.querySelector('button').hidden = !!lv || !s; now.textContent = !s ? '♪ No songs yet (Setup > Music)' : v ? '♪ ' + [s.title, s.artist].filter(Boolean).join(' – ') : '♪ Music off'; if (vol !== document.activeElement) vol.value = v; };
     setup.querySelector('.add input').addEventListener('change', async e => {
       const files = [...e.target.files], bad = []; e.target.value = ''; setup.querySelector('.add').classList.add('busy');
       for (const f of files) try { await add(f); } catch (x) { bad.push(f.name); }
