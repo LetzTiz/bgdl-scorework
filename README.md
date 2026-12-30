@@ -91,7 +91,9 @@ The control panel has two tabs (next to each other if the window is wide enough)
 Hold the mouse over a button to see its key: P timer, 1–4 player, S stats, T / M / O / L / V / D / B sidebar, K technical break, H hide.
 
 The control panel also fills the other scenes: team names, colours and logos are the same everywhere.
-Teams and players are chosen from lists that come from the sheet (Schedule and Roster tabs). A new team brings its players, logo,
+Teams and players are chosen from lists that come from the sheet (Schedule and Roster tabs). The columns "Players A" and "Players B" of the
+schedule are the lineup (managers enter it with `/lineup` in Discord): both players are chosen by themselves as soon as the teams are chosen,
+and a changed lineup is taken over until the first round starts. Players chosen by hand stay. A new team brings its players, logo,
 league, match day and table with it. "Other …" at the end of a list turns it into a text field, for guests and substitutes. Tag, colour and uploaded pictures are
 remembered for each team and player.
 
